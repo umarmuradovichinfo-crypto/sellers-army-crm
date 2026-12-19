@@ -34,6 +34,7 @@ import { PipelineSettingsService } from './pipeline-settings.service';
 import { ProductsController } from './products.controller';
 import { ProductsService } from './products.service';
 import { ReminderService } from './reminder.service';
+import { LeadContactBackfill } from './lead-contact.util';
 
 @Module({
   controllers: [IcalController, WebhooksController, 
@@ -72,6 +73,7 @@ import { ReminderService } from './reminder.service';
     ProductsService,
     GoalsService,
     ReminderService,
+    LeadContactBackfill,
     ChatService,
     TelegramClient,
   ],

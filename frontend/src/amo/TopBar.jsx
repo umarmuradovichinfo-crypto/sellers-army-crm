@@ -95,6 +95,8 @@ export default function TopBar({ title, switcher, search, onSearch, searchPlaceh
           value={search ?? ''}
           onChange={(e) => onSearch?.(e.target.value)}
           onFocus={() => filterPanel && setFilterOpen(true)}
+          // amoCRM: Enter — qidiruv qo'llanadi va filtr paneli yopiladi; Esc — panel yopiladi
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === 'Escape') { setFilterOpen(false); e.currentTarget.blur() } }}
         />
         {search ? <button className="ac-top__dots" style={{ width: 24, height: 24 }} onClick={() => onSearch?.('')}><Ico name="close" size={12} /></button> : null}
         {filterPanel && (

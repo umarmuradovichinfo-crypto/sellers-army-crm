@@ -30,6 +30,21 @@ describe('Bitim: yaratish va validatsiya', () => {
     assert.equal(lead.source, 'Instagram');
   });
 
+  test('telefon/email bilan yaratilgan bitimda kontakt avtomatik bo`ladi (amoCRM: telefon kontaktda)', async () => {
+    const l = await newLead(T, { phone: '+998 90 765 43 21' });
+    const lead = (await ok('GET', `/crm/leads/${l.id}`, undefined, T, 200)).lead;
+    assert.ok(lead.contactId, 'kontakt yaratilmadi');
+    assert.equal(lead.contacts.length, 1);
+    assert.equal(lead.contacts[0].phone, '+998 90 765 43 21');
+    // qayta ochilganda ikkinchi kontakt yaratilmaydi
+    const again = (await ok('GET', `/crm/leads/${l.id}`, undefined, T, 200)).lead;
+    assert.equal(again.contacts.length, 1);
+    assert.equal(again.contactId, lead.contactId);
+    // telefonsiz bitimda kontakt yo'q
+    const bare = (await ok('GET', `/crm/leads/${(await newLead(T)).id}`, undefined, T, 200)).lead;
+    assert.equal(bare.contacts.length, 0);
+  });
+
   test("manfiy yoki matnli byudjet qabul qilinmaydi", async () => {
     const r = await req('POST', '/crm/leads', { name: uniq(), value: -500 }, T);
     assert.ok(r.status === 400 || (r.data?.lead?.value ?? 0) >= 0, `manfiy byudjet saqlandi: ${JSON.stringify(r.data).slice(0, 200)}`);

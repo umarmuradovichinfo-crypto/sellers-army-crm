@@ -118,8 +118,8 @@ export function useLeadsQuery({ defaultSort = null } = {}) {
   const spKey = sp.toString()
   const filter = useMemo(() => queryToFilter(sp), [spKey]) // eslint-disable-line
   const sort = { key: sp.get('sort') || defaultSort?.key || '', dir: sp.get('dir') || defaultSort?.dir || 'desc' }
-  const [search, setSearch] = useState(sp.get('q') || '')
-  const [q, setQ] = useState((sp.get('q') || '').trim())
+  const [search, setSearch] = useState(sp.get('q') || sp.get('term') || '')
+  const [q, setQ] = useState((sp.get('q') || sp.get('term') || '').trim())
   useEffect(() => { const id = setTimeout(() => setQ(search.trim()), 300); return () => clearTimeout(id) }, [search])
 
   const write = useCallback((next) => {
