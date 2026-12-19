@@ -7,6 +7,7 @@ import SectionAside from '../SectionAside'
 import { Ico } from '../AmoIcons'
 import { money } from '../format'
 import { useT, usePlural } from '../i18n'
+import { useTaskTypes } from '../taskTypes'
 import {
   ASIDE_ITEMS, SERIES, StatsHead, Tabs, Spin, useParams, defaultFilter, byUsers, periodLabel, num, iso,
 } from './StatsCommon'
@@ -255,7 +256,7 @@ function LineChart({ buckets, labelFmt }) {
   )
 }
 
-function Donut({ items, total }) {
+function Donut({ items, total, label = 'Jami bitim', noSum }) {
   const t = useT()
   const R = 140, C = 2 * Math.PI * R
   let acc = 0
@@ -272,16 +273,16 @@ function Donut({ items, total }) {
         })}
       </svg>
       <div className="ac-stats-donut__mid">
-        <small>{money(total.sum)}</small>
+        {!noSum && <small>{money(total.sum)}</small>}
         <b>{num(total.count)}</b>
-        <span>{t('Jami bitim')}</span>
+        <span>{t(label)}</span>
       </div>
     </div>
   )
 }
 
 // amoCRM «Сводный отчет»: ustunda eng katta 6 qator, qolganlari «Показать все» qatorida (bosilsa hammasi ochiladi)
-function ShareList({ items, total }) {
+function ShareList({ items, total, noun = 'bitim', noSum, restLabel = "Hammasini ko'rsatish" }) {
   const t = useT()
   const plural = usePlural()
   const [all, setAll] = useState(false)
@@ -296,13 +297,13 @@ function ShareList({ items, total }) {
       {shown.map((r) => (
         <div className="ac-stats-sum__row" key={r.key}>
           <div className="ac-stats-sum__pct">{pct(r.count)}</div>
-          <div className="ac-stats-sum__txt" style={{ '--c': r.color }}><div>{r.name}</div><div>{plural(r.count, 'bitim')}, {money(r.sum)}</div></div>
+          <div className="ac-stats-sum__txt" style={{ '--c': r.color }}><div>{r.name}</div><div>{plural(r.count, noun)}{noSum ? '' : `, ${money(r.sum)}`}</div></div>
         </div>
       ))}
       {shown.length < items.length && (
         <div className="ac-stats-sum__row">
           <div className="ac-stats-sum__pct">{pct(restCount)}</div>
-          <div className="ac-stats-sum__txt" style={{ '--c': rest[0]?.color }}><div><a className="ac-stats-sum__all" onClick={() => setAll(true)}>{t("Hammasini ko'rsatish")}</a></div><div>{plural(restCount, 'bitim')}, {money(restSum)}</div></div>
+          <div className="ac-stats-sum__txt" style={{ '--c': rest[0]?.color }}><div><a className="ac-stats-sum__all" onClick={() => setAll(true)}>{t(restLabel)}</a></div><div>{plural(restCount, noun)}{noSum ? '' : `, ${money(restSum)}`}</div></div>
         </div>
       )}
     </>
@@ -324,6 +325,8 @@ function Consolidated({ filter, params }) {
   const tl = useApi(() => crmService.analyticsTimeline({ ...range, pipelineId: params.pipelineId, granularity: gran === 'week' ? 'week' : 'day', userIds }), [JSON.stringify(range), params.pipelineId, gran, userIds], null)
   const ov = useApi(() => crmService.analytics({ ...params, userIds }), [JSON.stringify(params), userIds], null)
   const emp = useApi(() => crmService.analyticsEmployees(params), [JSON.stringify(params)], null)
+  const sm = useApi(() => crmService.analyticsSummary({ ...params, userIds }), [JSON.stringify(params), userIds], null)
+  const types = useTaskTypes()
   const buckets = useMemo(() => {
     const b = tl.data?.buckets || []
     if (gran !== 'month') return b
@@ -366,7 +369,52 @@ function Consolidated({ filter, params }) {
           </div>
         )}
       </div>
+      {sm.data && <SummaryBlocks d={sm.data} types={types} />}
     </div>
+  )
+}
+
+// amoCRM «Сводный отчет»: «Контакты» (kontakt/kompaniya ulushi, menejerlar) va «Задачи» (turi, menejerlar)
+function SummaryBlocks({ d, types }) {
+  const t = useT()
+  const C = d.contacts, T = d.tasks
+  const color = (i) => SERIES[i % SERIES.length]
+  const typeItems = T.byType.map((x, i) => ({ key: x.type, name: t(types.find((y) => y.key === x.type)?.label || x.type), count: x.count, color: color(i) }))
+  const share = (v) => `${Math.round((v / (C.total || 1)) * 100)}%`
+  return (
+    <>
+      <div className="ac-stats-box">
+        <div className="ac-stats-box__title">{t('Kontaktlar')}</div>
+        <div className="ac-stats-sum">
+          <div>
+            <Donut items={[{ key: 'c', count: C.contacts, color: SERIES[0] }, { key: 'co', count: C.companies, color: SERIES[2] }]} total={{ count: C.total }} label="Barcha kontaktlar" noSum />
+            <div className="ac-stats-legend">
+              <div><b>{share(C.contacts)}</b><span style={{ '--c': SERIES[0] }}>{t('Kontaktlar')}: <i>{num(C.contacts)}</i></span></div>
+              <div><b>{share(C.companies)}</b><span style={{ '--c': SERIES[2] }}>{t('Kompaniyalar')}: <i>{num(C.companies)}</i></span></div>
+            </div>
+          </div>
+          <div />
+          <div>
+            <div className="ac-stats-sum__cap">{t("Menejerlar bo'yicha kontaktlar")}</div>
+            <ShareList items={C.byUser.map((r, i) => ({ key: r.id, name: t(r.name), count: r.count, color: color(i) }))} total={C.total} noun="kontakt" noSum restLabel="Qolganlar" />
+          </div>
+        </div>
+      </div>
+      <div className="ac-stats-box">
+        <div className="ac-stats-box__title">{t('Vazifalar')}</div>
+        <div className="ac-stats-sum">
+          <Donut items={typeItems} total={{ count: T.total }} label="Barcha vazifalar" noSum />
+          <div>
+            <div className="ac-stats-sum__cap">{t("Turi bo'yicha vazifalar")}</div>
+            <ShareList items={typeItems} total={T.total} noun="vazifa" noSum restLabel="Qolganlar" />
+          </div>
+          <div>
+            <div className="ac-stats-sum__cap">{t("Menejerlar bo'yicha vazifalar")}</div>
+            <ShareList items={T.byUser.map((r, i) => ({ key: r.id, name: t(r.name), count: r.count, color: color(i) }))} total={T.total} noun="vazifa" noSum restLabel="Qolganlar" />
+          </div>
+        </div>
+      </div>
+    </>
   )
 }
 

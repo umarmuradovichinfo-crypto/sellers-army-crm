@@ -171,6 +171,18 @@ describe('Analitika va ish stoli', () => {
     assert.ok(f.sales.count >= 0 && f.sales.sum >= 0 && f.sales.days >= 0);
   });
 
+  test('сводный отчет: kontakt/kompaniya va vazifa yig`indilari mos', async () => {
+    const d = await ok('GET', '/crm/analytics/summary?from=2000-01-01&to=2100-01-01', undefined, T, 200);
+    assert.equal(d.contacts.total, d.contacts.contacts + d.contacts.companies);
+    assert.equal(d.contacts.byUser.reduce((a, r) => a + r.count, 0), d.contacts.total);
+    assert.equal(d.tasks.byType.reduce((a, r) => a + r.count, 0), d.tasks.total);
+    assert.equal(d.tasks.byUser.reduce((a, r) => a + r.count, 0), d.tasks.total);
+    const l = await newLead(T);
+    await ok('POST', `/crm/leads/${l.id}/tasks`, { title: uniq('svod'), type: 'call', dueDate: new Date(Date.now() + 86400000).toISOString() }, T);
+    const d2 = await ok('GET', '/crm/analytics/summary?from=2000-01-01&to=2100-01-01', undefined, T, 200);
+    assert.equal(d2.tasks.total, d.tasks.total + 1, 'yangi vazifa hisobga olinmadi');
+  });
+
   test('vidjet maʼlumotlari (har xil ko`rinish va guruhlash)', async () => {
     for (const q of ['view=number', 'view=chart&compareBy=stage', 'view=list', 'view=chart&compareBy=assignee', 'view=chart&compareBy=lostReason', 'view=xyz']) {
       const r = await req('GET', `/crm/dashboard/widget?${q}`, undefined, T);

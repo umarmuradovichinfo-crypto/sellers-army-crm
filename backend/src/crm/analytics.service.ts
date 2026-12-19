@@ -599,6 +599,50 @@ export class CrmAnalyticsService {
     };
   }
 
+  // ── «Сводный отчет» qo'shimcha bloklari (amoCRM): «Контакты» va «Задачи» ──
+  // Kontaktlar/kompaniyalar: davrda yaratilgan, mas'ul bo'yicha; vazifalar: davrda yaratilgan, turi va mas'ul bo'yicha
+  async summary(params: Record<string, any>, userId?: string) {
+    const [ownC, ownCo, ownT, nameById] = await Promise.all([
+      this.rights.ownersById(userId, 'contacts', 'view'),
+      this.rights.ownersById(userId, 'companies', 'view'),
+      this.rights.ownersById(userId, 'tasks', 'view'),
+      this.userNames(),
+    ]);
+    const only = (field: string, own: string[] | null) => (own ? { [field]: { in: own.length ? own : ['__none__'] } } : {});
+    const userIds = String(params.userIds || '').split(',').map((x) => x.trim()).filter(Boolean);
+    const pick = (field: string) => (userIds.length ? { [field]: { in: userIds } } : {});
+    const created = this.range('createdAt', params);
+    const [contacts, companies, tasks] = await Promise.all([
+      this.prisma.contact.groupBy({ by: ['assigneeKey'], where: { ...created, ...only('assigneeKey', ownC), ...pick('assigneeKey') }, _count: { _all: true } }),
+      this.prisma.company.groupBy({ by: ['assigneeKey'], where: { ...created, ...only('assigneeKey', ownCo), ...pick('assigneeKey') }, _count: { _all: true } }),
+      this.prisma.leadTask.groupBy({ by: ['type', 'assigneeId'], where: { ...created, ...only('assigneeId', ownT), ...pick('assigneeId') }, _count: { _all: true } }),
+    ]);
+    const nm = (id: string | null) => (id ? nameById.get(id) || id : 'Biriktirilmagan');
+    const tally = (rows: { key: string | null; n: number }[]) => {
+      const m = new Map<string, { id: string; name: string; count: number }>();
+      for (const r of rows) {
+        const k = r.key || '—';
+        const e = m.get(k) || { id: k, name: nm(r.key), count: 0 };
+        e.count += r.n;
+        m.set(k, e);
+      }
+      return [...m.values()].sort((a, b) => b.count - a.count);
+    };
+    const cCount = contacts.reduce((a, r) => a + r._count._all, 0);
+    const coCount = companies.reduce((a, r) => a + r._count._all, 0);
+    return {
+      contacts: {
+        total: cCount + coCount, contacts: cCount, companies: coCount,
+        byUser: tally([...contacts, ...companies].map((r) => ({ key: r.assigneeKey, n: r._count._all }))),
+      },
+      tasks: {
+        total: tasks.reduce((a, r) => a + r._count._all, 0),
+        byType: tally(tasks.map((r) => ({ key: r.type, n: r._count._all }))).map((x) => ({ type: x.id, count: x.count })),
+        byUser: tally(tasks.map((r) => ({ key: r.assigneeId, n: r._count._all }))),
+      },
+    };
+  }
+
   // ── Chuqur sotuvchi hisoboti (lid + qo'ng'iroq + vazifa) ──
   async employees(params: Record<string, any>, userId?: string) {
     // amoCRM «Права доступа»: cheklangan foydalanuvchi faqat ko'ra oladigan xodimlar (o'zi / guruhi) bo'yicha ko'rsatkichlarni ko'radi

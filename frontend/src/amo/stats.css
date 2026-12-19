@@ -281,3 +281,8 @@
 
 .ac-stats-box__title--abs { position: absolute; left: 12px; top: 20px; margin: 0; }
 .ac-stats-sum__txt .ac-stats-sum__all { color: var(--palette-text-primary); text-decoration: underline; cursor: pointer; }
+.ac-stats-legend { margin: 14px 0 0 30px; display: flex; flex-direction: column; gap: 8px; }
+.ac-stats-legend > div { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.ac-stats-legend b { width: 34px; text-align: right; font-weight: 400; color: var(--palette-text-primary); }
+.ac-stats-legend span { border-left: 2px solid var(--c); padding-left: 8px; color: var(--palette-text-primary); }
+.ac-stats-legend i { font-style: normal; color: var(--palette-text-secondary-dark); }

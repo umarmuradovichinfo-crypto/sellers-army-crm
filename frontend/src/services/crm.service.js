@@ -143,6 +143,7 @@ export const crmService = {
   analyticsEvents: (params) => api.get(`/crm/analytics/events${qs(params)}`),
   analyticsTimeline: (params) => api.get(`/crm/analytics/timeline${qs(params)}`),
   analyticsEmployees: (params) => api.get(`/crm/analytics/employees${qs(params)}`),
+  analyticsSummary: (params) => api.get(`/crm/analytics/summary${qs(params)}`),
 
   // ── Lead-capture formalar ──
   listForms: () => api.get('/crm/forms'),

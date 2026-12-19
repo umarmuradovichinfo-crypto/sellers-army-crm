@@ -38,6 +38,11 @@ export class CrmAnalyticsController {
     return this.s.timeline(q, userId);
   }
 
+  @Get('summary')
+  summary(@Query() q: Record<string, any>, @CurrentUser('id') userId?: string) {
+    return this.s.summary(q, userId);
+  }
+
   @Get('employees')
   employees(@Query() q: Record<string, any>, @CurrentUser('id') userId?: string) {
     return this.s.employees(q, userId);
