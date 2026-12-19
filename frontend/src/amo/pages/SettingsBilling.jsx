@@ -31,7 +31,7 @@ function LicenseList({ title, rows, t }) {
         <tbody>
           {rows.map((l) => (
             <tr key={l.id + l.from}>
-              <td><b>{l.planName}</b></td>
+              <td><b>{l.planName ? t(`plan§${l.planName}`) : ''}</b></td>
               <td>{l.users} {t('bl§foydalanuvchi')}</td>
               <td>{dateStr(l.from)} – {dateStr(l.until)} <span className="ac-bl__muted">({l.days} {t('bl§kun')})</span></td>
               <td className="ac-bl__amount">{fmt(l.amount)} {t("bl§so'm")}</td>
@@ -90,7 +90,7 @@ export default function SettingsBilling() {
   const periodLabel = (m) => (m < 12 ? `${m} ${t('bl§oy')}` : m === 12 ? `1 ${t('bl§yil')}` : `${m / 12} ${t('bl§yil')}`)
   const modeLabel = t(MODES.find(([k]) => k === mode)[1])
   const termText = isAddon ? `${data.addonDays} ${t('bl§kun')} (${dateStr(new Date().toISOString())} – ${dateStr(data.addonUntil)})` : `${periodLabel(months)} (${t('bl§boshlanishi')} ${dateStr(startIso)})`
-  const msgText = `${t('bl§Assalomu alaykum! To\'lov qildim')}: ${modeLabel}, ${p.name}, ${users} ${t('bl§foydalanuvchi')}, ${termText}, ${fmt(total)} ${t("bl§so'm")}. ${t("bl§O'rnatish ID")}: ${data.installId}`
+  const msgText = `${t('bl§Assalomu alaykum! To\'lov qildim')}: ${modeLabel}, ${t(`plan§${p.name}`)}, ${users} ${t('bl§foydalanuvchi')}, ${termText}, ${fmt(total)} ${t("bl§so'm")}. ${t("bl§O'rnatish ID")}: ${data.installId}`
   const tgUrl = data.payment.telegram ? `https://t.me/${data.payment.telegram}?text=${encodeURIComponent(msgText)}` : ''
   const canPay = total > 0
 
@@ -107,7 +107,7 @@ export default function SettingsBilling() {
       <h2>{t("Hisob va to'lov")}</h2>
 
       <div className={`ac-bl__card ac-bl__status ac-bl__status--${st}`}>
-        <div><b>{statusText}</b>{data.planName && st !== 'trial' ? ` · ${data.planName}` : ''}</div>
+        <div><b>{statusText}</b>{data.planName && st !== 'trial' ? ` · ${t(`plan§${data.planName}`)}` : ''}</div>
         <div className="ac-bl__muted">
           {st === 'trial' && `${t('bl§Sinov tugashiga')} ${Math.max(0, data.daysLeft)} ${t('bl§kun qoldi')} · ${t('bl§Foydalanuvchilar')}: ${data.activeUsers}/${data.users}`}
           {st === 'active' && `${t('bl§Tugash sanasi')}: ${dateStr(data.endsAt)} (${Math.max(0, data.daysLeft)} ${t('bl§kun')}) · ${t('bl§Foydalanuvchilar')}: ${data.activeUsers}/${data.users}`}
@@ -125,7 +125,7 @@ export default function SettingsBilling() {
       <div className="ac-bl__plans">
         {data.plans.map((x) => (
           <button key={x.key} type="button" className={`ac-bl__plan ${plan === x.key ? 'on' : ''}`} onClick={() => setPlan(x.key)}>
-            <div className="ac-bl__plan-name">{x.name}</div>
+            <div className="ac-bl__plan-name">{t(`plan§${x.name}`)}</div>
             <div className="ac-bl__plan-price">{fmt(x.price)} <small>{t("bl§so'm")} / {t('bl§foydalanuvchi')} / {t('bl§oy')}</small></div>
             <div className="ac-bl__muted ac-bl__amo">amoCRM: <s>{fmt(AMO[x.key])}</s></div>
             <ul>{FEATURES[x.key].map((f) => <li key={f}>{t(f)}</li>)}</ul>
@@ -175,7 +175,7 @@ export default function SettingsBilling() {
       <h3>{t("bl§To'lov")}</h3>
       <ol className="ac-bl__steps">
         <li>
-          {t("bl§Quyidagi kartaga")} <b>{fmt(total)} {t("bl§so'm")}</b> {t("bl§o'tkazing")}:
+          {t("bl§Quyidagi kartaga")} <b>{fmt(total)} {t("bl§so'm")}</b>{t("bl§o'tkazing").trim() ? ` ${t("bl§o'tkazing")}` : ''}:
           {data.payment.card
             ? <div className="ac-bl__card ac-bl__pay"><span className="ac-bl__cardno">{data.payment.card}</span>{data.payment.holder && <span className="ac-bl__muted">{data.payment.holder}</span>}
                 <button type="button" className="ac-btn" onClick={() => copy(data.payment.card.replace(/\s/g, ''))}>{copied ? t('bl§Nusxalandi') : t('bl§Nusxalash')}</button></div>
@@ -203,7 +203,7 @@ export default function SettingsBilling() {
             <tbody>
               {data.history.map((h) => (
                 <tr key={h.id}>
-                  <td>{dateStr(h.at)}</td><td>{t(MODES.find(([k]) => k === (h.type || 'renew'))?.[1] || 'bl§Uzaytirish')}</td><td>{h.planName || h.plan}</td><td>{h.users} {t('bl§foydalanuvchi')}</td>
+                  <td>{dateStr(h.at)}</td><td>{t(MODES.find(([k]) => k === (h.type || 'renew'))?.[1] || 'bl§Uzaytirish')}</td><td>{h.planName ? t(`plan§${h.planName}`) : h.plan}</td><td>{h.users} {t('bl§foydalanuvchi')}</td>
                   <td>{h.from && h.until ? `${dateStr(h.from)} – ${dateStr(h.until)}` : periodLabel(h.months)}</td>
                   <td className="ac-bl__amount">{typeof h.amount === 'number' ? `${fmt(h.amount)} ${t("bl§so'm")}` : ''}</td>
                 </tr>

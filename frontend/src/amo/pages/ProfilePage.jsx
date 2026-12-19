@@ -160,7 +160,7 @@ export default function ProfilePage() {
           <div className="ac-prof__fields">
             <div className="ac-set-row"><div className="ac-set-row__label ac-prof__muted">{t('Foydalanuvchi ID')}</div>
               <span className="ac-prof__id">{base.id}
-                <button className="ac-prof__copy" title={t('Nusxalash')} onClick={() => navigator.clipboard?.writeText(base.id)}><Ico name="list" size={12} /></button>
+                <button className="ac-prof__copy" title={t('Nusxalash')} onClick={() => navigator.clipboard?.writeText(base.id)}><Ico name="copy" size={13} /></button>
               </span>
             </div>
             <div className="ac-set-row"><div className="ac-set-row__label">Language / Язык</div>

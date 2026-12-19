@@ -127,6 +127,7 @@ const SMALL = {
   calendar: <><rect x="2" y="3" width="12" height="11" rx="1.5" {...S} /><path d="M2 6.5h12M5 1.5v3M11 1.5v3" {...S} /></>,
   clock: <><circle cx="8" cy="8" r="6" {...S} /><path d="M8 4.5V8l2.5 1.5" {...S} /></>,
   check: <path d="M3 8.5l3 3 7-7" {...S} strokeWidth="1.8" />,
+  copy: <><rect x="5.5" y="5.5" width="8" height="8.5" rx="1" {...S} /><path d="M3.5 10.5h-.5a1 1 0 01-1-1V3a1 1 0 011-1h6.5a1 1 0 011 1v.5" {...S} /></>, // amoCRM: nusxalash (ikki varaq)
   edit: <path d="M10.5 2.5l3 3L6 13H3v-3z" {...S} />,
   trash: <><path d="M3 4h10M6 4V2.5h4V4M4.5 4l.7 9.5h5.6l.7-9.5" {...S} /></>,
   print: <><path d="M4 6V2h8v4M4 11H2.5V6h11v5H12" {...S} /><rect x="4" y="9" width="8" height="5" {...S} /></>,

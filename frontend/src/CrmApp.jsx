@@ -170,6 +170,12 @@ function CrmShell() {
           <Route path="/events/list" element={<Redir to="/events" />} />
           <Route path="/settings/pipeline/leads/:pipelineId" element={<Redir to="/settings/pipelines/:pipelineId" />} />
           <Route path="/settings/tags" element={<Redir to="/leads/list" />} />
+          {/* amoCRM manzillari: /settings/pay/ (Счет и оплата), /settings/widgets/ (amoМаркет), /settings/communications/ (Чаты) */}
+          <Route path="/settings/pay" element={<Redir to="/settings/billing" />} />
+          <Route path="/settings/pay/*" element={<Redir to="/settings/billing" />} />
+          <Route path="/settings/widgets" element={<Redir to="/integrations" />} />
+          <Route path="/settings/widgets/*" element={<Redir to="/integrations" />} />
+          <Route path="/settings/communications" element={<Redir to="/settings/chats" />} />
           <Route path="/ish-stoli" element={<Redir to="/dashboard" />} />
           <Route path="/vazifalar" element={<Redir to="/tasks/line" />} />
           <Route path="/royxatlar" element={<Redir to="/contacts" />} />

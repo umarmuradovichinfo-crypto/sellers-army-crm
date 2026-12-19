@@ -37,7 +37,11 @@ addRu({
   'bl§Jami': 'Итого',
   "bl§To'lov": 'Оплата',
   'bl§Quyidagi kartaga': 'Переведите на карту',
-  "bl§o'tkazing": '',
+  "bl§o'tkazing": ' ', // ruschada fe'l gap boshida («Переведите на карту …»)
+  'plan§Bazoviy': 'Базовый',
+  'plan§Kengaytirilgan': 'Расширенный',
+  'plan§Professional': 'Профессиональный',
+  'plan§Maxsus tarif': 'Специальный тариф',
   'bl§Nusxalandi': 'Скопировано',
   'bl§Nusxalash': 'Копировать',
   'bl§Karta raqami hali sozlanmagan (serverda BILLING_CARD_NUMBER)': 'Номер карты ещё не настроен (BILLING_CARD_NUMBER на сервере)',
