@@ -1,7 +1,7 @@
 // amoCRM "Списки" — kontaktlar va kompaniyalar jadvali (/contacts, /companies).
 // Kartochkalar bu yerda emas: nom bosilganda detail sahifaga o'tiladi.
 import React, { useEffect, useMemo, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { crmService } from '../../services/crm.service'
 import { useApi } from '../../lib/useApi'
 import TopBar, { useOutside } from '../TopBar'
@@ -84,9 +84,17 @@ export function PresetTitle({ entity, onPick }) {
 }
 
 export default function ListsPage({ entity: entityProp = 'all' }) {
-  // "Списки" standart — Kontaktlar (amoCRM); «Все контакты и компании» ?view=all orqali
-  const [entity, setEntity] = useState(() => (entityProp === 'contacts' && new URLSearchParams(window.location.search).get('view') === 'all' ? 'all' : entityProp))
-  useEffect(() => setEntity(entityProp), [entityProp])
+  // "Списки" (amoCRM): oxirgi tanlangan ro'yxat eslab qolinadi — «Контакты» yoki «Все контакты и компании» (?view=all)
+  const { search: locSearch } = useLocation()
+  const pick = () => {
+    const v = new URLSearchParams(locSearch).get('view')
+    if (entityProp !== 'contacts') return entityProp
+    if (v) return v === 'all' ? 'all' : 'contacts'
+    return localStorage.getItem('amo_lists_view') === 'all' ? 'all' : 'contacts'
+  }
+  const [entity, setEntity] = useState(pick)
+  useEffect(() => setEntity(pick()), [entityProp, locSearch]) // eslint-disable-line
+  useEffect(() => { if (entity === 'all' || entity === 'contacts') localStorage.setItem('amo_lists_view', entity) }, [entity])
   const navigate = useNavigate()
   const [importOpen, setImportOpen] = useState(false)
   const t = useT()
@@ -204,7 +212,7 @@ export default function ListsPage({ entity: entityProp = 'all' }) {
     <div className="ac-lists">
       {importOpen && <ImportModal entity="contacts" onClose={() => setImportOpen(false)} />}
       <TopBar
-        title={<PresetTitle entity={entity} onPick={(k) => { if (k === 'products') return navigate('/products'); if (k === 'companies') navigate('/companies'); else if (entityProp === 'companies') navigate(k === 'all' ? '/contacts?view=all' : '/contacts'); setEntity(k) }} />}
+        title={<PresetTitle entity={entity} onPick={(k) => { if (k === 'products') return navigate('/products'); if (k === 'companies') navigate('/companies'); else navigate(k === 'all' ? '/contacts?view=all' : '/contacts?view=contacts'); setEntity(k) }} />}
         search={search}
         onSearch={setSearch}
         filterPanel={(close) => <ListFilter value={filter} members={members} onApply={(f) => { setFilter(f); close() }} />}

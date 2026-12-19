@@ -57,7 +57,8 @@ function Redir({ to }) {
   const p = useParams()
   const { search, hash } = useLocation()
   const path = to.replace(/:(\w+|\*)/g, (_, k) => p[k] ?? '').replace(/\/+$/, '') || '/'
-  return <Navigate to={path + search + hash} replace />
+  const qs = search ? (path.includes('?') ? '&' + search.slice(1) : search) : ''
+  return <Navigate to={path + qs + hash} replace />
 }
 
 // Obuna tugagan/tugayotgan (7 kun qolgan) bo'lsa tepada ogohlantirish
@@ -156,10 +157,10 @@ function CrmShell() {
           <Route path="/leads/duplicates" element={<Redir to="/leads/list" />} />
           <Route path="/contacts/detail/:id" element={<Redir to="/contacts/:id" />} />
           <Route path="/contacts/add" element={<Redir to="/contacts/new" />} />
-          <Route path="/contacts/list" element={<Redir to="/contacts" />} />
+          <Route path="/contacts/list" element={<Redir to="/contacts?view=all" />} />
           <Route path="/contacts/list/contacts" element={<Redir to="/contacts" />} />
           <Route path="/contacts/list/companies" element={<Redir to="/companies" />} />
-          <Route path="/contacts/list/all" element={<Redir to="/contacts" />} />
+          <Route path="/contacts/list/all" element={<Redir to="/contacts?view=all" />} />
           <Route path="/companies/list/companies" element={<Redir to="/companies" />} />
           <Route path="/companies/detail/:id" element={<Redir to="/companies/:id" />} />
           <Route path="/companies/add" element={<Redir to="/companies/new" />} />

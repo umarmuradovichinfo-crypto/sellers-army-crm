@@ -6,6 +6,7 @@ import { phone as webrtcPhone } from '../lib/webrtcPhone'
 import { Ico } from './AmoIcons'
 import { useT } from './i18n'
 import { phoneFmt } from './format'
+import './phonelink.css'
 
 export async function callNumber(number, leadId, t) {
   const to = String(number || '').replace(/[^\d+]/g, '')

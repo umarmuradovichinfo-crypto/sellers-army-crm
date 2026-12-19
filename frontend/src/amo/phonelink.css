@@ -1,0 +1,10 @@
+/* Telefon raqami (PhoneLink) — har sahifada bir xil (avval faqat kartochka CSS'ida edi, ro'yxatlarda tugma uslubsiz chiqardi) */
+.ac-phone { position: relative; display: inline-flex; align-items: center; gap: 4px; max-width: 100%; }
+.ac-phone .ac-field__link { white-space: nowrap; }
+.ac-phone__call { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 50%; background: #2ecc71; color: #fff; cursor: pointer; flex: none; }
+.ac-phone__call:hover { background: #27ae60; }
+.ac-phone__call.busy { opacity: .5; cursor: progress; }
+/* amoCRM ro'yxatlari: raqam asosiy matn rangida, tagiga chizilgan; qo'ng'iroq tugmasi faqat qator ustiga kelganda */
+.ac-table .ac-phone .ac-field__link { color: var(--palette-text-primary); text-decoration: underline; }
+.ac-table .ac-phone__call { visibility: hidden; }
+.ac-table tr:hover .ac-phone__call, .ac-table .ac-phone__call.busy { visibility: visible; }
