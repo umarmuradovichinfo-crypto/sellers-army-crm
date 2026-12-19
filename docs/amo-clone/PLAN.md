@@ -246,6 +246,12 @@ Bo'lim faqat shu to'rttasi o'tgandan keyin [x] bo'ladi.
        keyin yo'qolardi (bitim + kontakt kartochkasi); telefon/emailli kontaktsiz bitimlar — kontakt avtomatik (forma, Lead Ads,
        yangi bitim, eski ma'lumot backfill), kontakt mas'uli = bitim mas'uli. QOLDI: Xavfsizlik — amo'da IP/zaxira yig'iladigan
        bo'limlar + Enterprise bloklar (bizga kerak emas).
+    20.12 (2-qism): bitim lentasi — «Новый этап: [VORONKA | rangli bosqich] из …»; Ro'yxatlar — telefon tagiga chizilgan,
+       qo'ng'iroq tugmasi hover'da, «Списки» oxirgi ro'yxatni eslaydi, /contacts/list → «Все контакты и компании»;
+       Analitika: Анализ продаж (xira namunaviy voronka + «Мало данных», prognoz doirasi «Всего продаж»), Сводный отчет
+       (tablar sarlavha qatorida, top-6 + «Показать все», «Контакты» va «Задачи» bloklari, /crm/analytics/summary),
+       Отчет по сотрудникам (hozirgi ochiq bitim/vazifalar, barcha xodimlar, «14 дек 2026 — сегодня»),
+       Список событий (obyekt havola, bog'lanmagan qo'ng'iroq → kontakt/raqam). QOLDI: Звонки, Цели, AI-agentlar, Маркет.
     k) Keyinga qoldirilganlardan: [x] «Обращения» — javobsiz suhbatni N soat/kundan keyin avtomatik yopish (Robot, har 10 daqiqa;
        mijoz qayta yozsa yangi raqamli suhbat).
        [x] «Сокращать ссылки» — mijozga yuborilgan havolalar /api/v1/l/:code qisqa havolasiga almashadi; mijoz bosganda 302, bitim
