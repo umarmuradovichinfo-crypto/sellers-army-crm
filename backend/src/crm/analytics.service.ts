@@ -660,11 +660,16 @@ export class CrmAnalyticsService {
       this.prisma.leadTask.findMany({ where: { done: false, ...this.range('dueDate', params), ...inOwn('assigneeId') }, select: { assigneeId: true } }),
       this.prisma.activity.findMany({ where: { type: 'note', ...this.range('createdAt', params), ...inOwn('actorId') }, select: { actorId: true } }),
     ]);
+    // amoCRM «Отчет по сотрудникам»: «Сделок в работе» / «Задач в работе» — hozir ochiq bitim va bajarilmagan vazifalar (davrdan qat'i nazar)
+    const [{ rows: allLeads }, tasksInWork] = await Promise.all([
+      this.filteredLeads(params, userId, true),
+      this.prisma.leadTask.groupBy({ by: ['assigneeId'], where: { done: false, ...inOwn('assigneeId') }, _count: { _all: true } }),
+    ]);
     const kindByKey = new Map(stages.map((s) => [s.key, s.kind]));
 
-    const rows = new Map<string, { leads: number; leadSum: number; won: number; lost: number; sum: number; calls: number; tasksDone: number; tasksOpen: number; notes: number }>();
+    const rows = new Map<string, { leads: number; leadSum: number; won: number; lost: number; sum: number; calls: number; tasksDone: number; tasksOpen: number; notes: number; inWork: number; inWorkSum: number; tasksInWork: number }>();
     const ensure = (id: string) =>
-      rows.get(id) || rows.set(id, { leads: 0, leadSum: 0, won: 0, lost: 0, sum: 0, calls: 0, tasksDone: 0, tasksOpen: 0, notes: 0 }).get(id)!;
+      rows.get(id) || rows.set(id, { leads: 0, leadSum: 0, won: 0, lost: 0, sum: 0, calls: 0, tasksDone: 0, tasksOpen: 0, notes: 0, inWork: 0, inWorkSum: 0, tasksInWork: 0 }).get(id)!;
     for (const t of openTasks) ensure(t.assigneeId || '—').tasksOpen++;
     for (const n of notes) ensure((n as any).actorId || '—').notes++;
     for (const l of leads) {
@@ -676,6 +681,16 @@ export class CrmAnalyticsService {
     }
     for (const c of callLogs) ensure(c.userId || '—').calls++;
     for (const t of tasks) ensure(t.assigneeId || '—').tasksDone++;
+    for (const l of allLeads) {
+      const k = kindByKey.get(l.stage);
+      if (k === 'won' || k === 'lost') continue;
+      const e = ensure(l.assigneeId || '—');
+      e.inWork++;
+      e.inWorkSum += l.value;
+    }
+    for (const t of tasksInWork) ensure(t.assigneeId || '—').tasksInWork += t._count._all;
+    // amoCRM ro'yxatida barcha (ko'ra oladigan) faol xodimlar bo'ladi, faoliyati bo'lmasa ham
+    for (const id of nameById.keys()) if (!own || own.includes(id)) ensure(id);
 
     return [...rows.entries()]
       .map(([id, v]) => ({
@@ -692,6 +707,9 @@ export class CrmAnalyticsService {
         avgCheck: v.won ? Math.round(v.sum / v.won) : 0,
         calls: v.calls,
         tasksDone: v.tasksDone,
+        inWork: v.inWork,
+        inWorkSum: v.inWorkSum,
+        tasksInWork: v.tasksInWork,
       }))
       .sort((a, b) => b.won - a.won);
   }

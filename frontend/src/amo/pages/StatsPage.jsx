@@ -435,9 +435,9 @@ function ByActivities({ filter, params }) {
           {rows.map((r) => (
             <tr key={r.id}>
               <td><a onClick={() => navigate(`/events?user=${r.id}`)}>{r.name}</a></td>
-              <td className="r">{r.leads ? `${num(r.leads)} (${money(r.leadSum)})` : ''}</td>
+              <td className="r">{r.inWork ? `${num(r.inWork)} (${money(r.inWorkSum)})` : ''}</td>
               <td className="l">{r.notes || ''}</td>
-              <td className="l">{r.tasksOpen || ''}</td>
+              <td className="l">{r.tasksInWork || ''}</td>
               <td className="r">{r.won ? `${num(r.won)} (${money(r.sum)})` : ''}</td>
             </tr>
           ))}
@@ -480,7 +480,7 @@ function StatsInner({ section, cfg }) {
       title={cfg.title} plain={section === 'goals'} filter={filter} setFilter={setFilter} fields={cfg.fields}
       pipelines={pipelines} members={members} right={section === 'goals' ? <button className="ac-stats-fbtn" onClick={() => setGsOpen(true)}><Ico name="gear" size={14} />{t('Maqsadlar sozlamalari')}</button> : null}
     >
-      {section === 'by_activities' ? <>{t(cfg.title)} <u>{periodLabel(filter)}</u></> : null}
+      {section === 'by_activities' ? <>{t(cfg.title)} <u>{periodLabel(filter, t)}</u></> : null}
     </StatsHead>
   )
   return (

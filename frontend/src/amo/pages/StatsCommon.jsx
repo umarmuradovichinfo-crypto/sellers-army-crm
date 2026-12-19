@@ -119,9 +119,14 @@ function FilterPanel({ open, filter, setFilter, fields, pipelines, members, onCl
   )
 }
 
-export function periodLabel(filter) {
+// amoCRM: «14 дек 2026 — сегодня» (oxiri bugun bo'lsa «сегодня»)
+const MON_SHORT = ['yan', 'fev', 'mar', 'apr', 'may', 'iyun', 'iyul', 'avg', 'sen', 'okt', 'noy', 'dek']
+export function periodLabel(filter, t = (x) => x) {
   const r = presetRange(filter.preset, filter)
-  return r.from && r.to ? `${dmy(r.from)} — ${dmy(r.to)}` : ''
+  if (!r.from || !r.to) return ''
+  const d = (v) => { const x = new Date(v); return `${x.getDate()} ${t(`mons§${MON_SHORT[x.getMonth()]}`)} ${x.getFullYear()}` }
+  const today = new Date().toDateString() === new Date(r.to).toDateString()
+  return `${d(r.from)} — ${today ? t('stats§bugun') : d(r.to)}`
 }
 
 // Yuqori panel: "Фильтр ›" + sarlavha (+ o'ngda tugmalar)

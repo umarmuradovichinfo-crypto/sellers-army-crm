@@ -183,6 +183,17 @@ describe('Analitika va ish stoli', () => {
     assert.equal(d2.tasks.total, d.tasks.total + 1, 'yangi vazifa hisobga olinmadi');
   });
 
+  test('xodimlar hisoboti: «Задач в работе» — bajarilmagan vazifalar (muddatidan qat`i nazar)', async () => {
+    const me = (await ok('GET', '/auth/me', undefined, T, 200)).user;
+    const rowOf = async () => (await ok('GET', '/crm/analytics/employees?from=2000-01-01&to=2000-01-02', undefined, T, 200)).find((r) => r.id === me.id) || {};
+    const before = await rowOf();
+    const l = await newLead(T);
+    await ok('POST', `/crm/leads/${l.id}/tasks`, { title: uniq('ish'), type: 'call', assigneeId: me.id, dueDate: new Date(Date.now() + 30 * 86400000).toISOString() }, T);
+    const after = await rowOf();
+    assert.equal((after.tasksInWork || 0), (before.tasksInWork || 0) + 1);
+    assert.ok(typeof after.inWork === 'number');
+  });
+
   test('vidjet maʼlumotlari (har xil ko`rinish va guruhlash)', async () => {
     for (const q of ['view=number', 'view=chart&compareBy=stage', 'view=list', 'view=chart&compareBy=assignee', 'view=chart&compareBy=lostReason', 'view=xyz']) {
       const r = await req('GET', `/crm/dashboard/widget?${q}`, undefined, T);
