@@ -2,6 +2,7 @@ import { BadRequestException, Injectable, NotFoundException } from '@nestjs/comm
 
 import type { AuthUser } from '../common/decorators/current-user.decorator';
 import { PrismaService } from '../prisma/prisma.service';
+import { ensureLeadContact } from './lead-contact.util';
 import { ActivityService } from './activity.service';
 import { AutomationService } from './automation.service';
 import { NotificationService } from './notification.service';
@@ -138,6 +139,7 @@ export class CrmFormsService {
         queue: place.queue,
       },
     });
+    await ensureLeadContact(this.prisma, lead);
     await this.prisma.crmForm.update({ where: { id: f.id }, data: { submissions: { increment: 1 } } });
     await this.activity.record(lead.id, 'created', { actorName: 'Web forma', text: `Formadan keldi: ${f.title}` });
     await this.automation.run('lead_created', lead.id, 'Web forma');
@@ -180,6 +182,7 @@ export class CrmFormsService {
         queue: place.queue,
       },
     });
+    await ensureLeadContact(this.prisma, lead);
     await this.activity.record(lead.id, 'created', { actorName: src, text: input.label ? `${src}: ${input.label}` : `${src} Lead Ads` });
     await this.automation.run('lead_created', lead.id, src);
     if (input.assigneeId) await this.notif.notify(input.assigneeId, `${src}'dan yangi lid: ${name}`, { type: 'lead', link: `/leads/${lead.id}` });

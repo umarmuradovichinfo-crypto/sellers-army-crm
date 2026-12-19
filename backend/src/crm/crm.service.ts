@@ -10,6 +10,7 @@ import { colorFromString } from '../common/utils/color';
 import { initialsOf } from '../common/utils/initials';
 import { Prisma } from '../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { ensureLeadContact } from './lead-contact.util';
 import { and, columnOrder, Cond, LeadCtx, LeadFilter, leadConds, leadOrder, parsePaging } from './list-query';
 import { ActivityService } from './activity.service';
 import { stageCloseData } from './stage-close';
@@ -495,6 +496,7 @@ export class CrmService {
         contactId,
       },
     })) as LeadRow;
+    if (!contactId) await ensureLeadContact(this.prisma, lead);
     await this.activity.record(lead.id, 'created', { actorId: user?.id, actorName: user?.name, text: `Lid yaratildi: ${lead.name}` });
     if (lead.assigneeId && lead.assigneeId !== user?.id) await this.notif.notify(lead.assigneeId, `Yangi lid biriktirildi: ${lead.name}`, { type: 'lead', link: `/leads/${lead.id}` });
     await this.automation.run('lead_created', lead.id, user?.name);
@@ -505,8 +507,10 @@ export class CrmService {
   }
 
   async getLead(id: string) {
-    const l = (await this.prisma.lead.findUnique({ where: { id } })) as LeadRow | null;
+    let l = (await this.prisma.lead.findUnique({ where: { id } })) as LeadRow | null;
     if (!l) throw new NotFoundException({ error: 'NOT_FOUND', message: 'Lid topilmadi' });
+    // telefon/email bor, kontakt yo'q (eski ma'lumot) — kontakt yaratiladi, aks holda kartochkada telefon ko'rinmaydi
+    if (!l.contactId && (l.phone || l.email) && (await ensureLeadContact(this.prisma, l))) l = (await this.prisma.lead.findUnique({ where: { id } })) as LeadRow;
     const names = await this.userMap([l.assigneeId]);
     const st = await this.prisma.crmStage.findUnique({ where: { key: l.stage } });
     const [activity, company, contact] = await Promise.all([

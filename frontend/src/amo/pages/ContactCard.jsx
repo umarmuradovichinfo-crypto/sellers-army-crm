@@ -316,7 +316,7 @@ export function EntityCard({ kind }) {
                         <span className="ac-field__pen" onClick={() => setPhoneEdit(true)}><Ico name="edit" size={12} /></span>
                       </span>
                     ) : (
-                      <input className="ac-field__edit" autoFocus={phoneEdit} value={v.phone || ''} placeholder="..." onBlur={() => setPhoneEdit(false)} onChange={(e) => set('phone', e.target.value)} />
+                      <input className="ac-field__edit" autoFocus={phoneEdit} value={v.phone || ''} placeholder="..." onFocus={() => setPhoneEdit(true)} onBlur={() => setPhoneEdit(false)} onChange={(e) => set('phone', e.target.value)} />
                     )}
                     {extraPhones.map((p, i) => (
                       <input key={i} className="ac-field__edit" value={p} placeholder="..." onChange={(e) => setCustom('phones', extraPhones.map((x, j) => j === i ? e.target.value : x))} />

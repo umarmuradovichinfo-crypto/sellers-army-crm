@@ -222,7 +222,7 @@ function ContactItem({ contact, leadId, isMain, canMain, onUnlink, onMain, onCha
               <span className="ac-field__pen" onClick={() => setPhoneEdit(true)}><Ico name="edit" size={12} /></span>
             </span>
           ) : (
-            <input className="ac-field__edit" autoFocus={phoneEdit} value={contact.phone || ''} placeholder="..." onBlur={() => setPhoneEdit(false)} onChange={(e) => onChange({ phone: e.target.value })} />
+            <input className="ac-field__edit" autoFocus={phoneEdit} value={contact.phone || ''} placeholder="..." onFocus={() => setPhoneEdit(true)} onBlur={() => setPhoneEdit(false)} onChange={(e) => onChange({ phone: e.target.value })} />
           )}
         </FieldRow>
         {more && (
