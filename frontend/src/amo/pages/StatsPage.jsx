@@ -59,6 +59,22 @@ function FlowFunnel({ rows, mode }) {
   )
 }
 
+// amoCRM: ma'lumot kam bo'lsa — xira namunaviy voronka ustida «Мало данных для построения графика» pardasi
+const DEMO_FLOW = [
+  ['demo§Birlamchi aloqa', 5000, 100000000, 4, '#99ccff'], ['demo§Muzokaralar', 3863, 75361000, 13, '#ffff99'],
+  ['demo§Qaror qabul qilinmoqda', 2856, 42182000, 10, '#ffcc66'], ['demo§Shartnoma kelishuvi', 2123, 25961000, 2, '#ff9966'],
+  ['demo§Muvaffaqiyatli yakunlandi', 1342, 13483000, 1, '#ccff66'],
+].map(([name, count, sum, avgDays, color], i) => ({ key: `d${i}`, name, count, sum, avgDays, color, pct: Math.round((count / 5000) * 100) }))
+function FlowEmpty({ mode }) {
+  const t = useT()
+  return (
+    <div className="ac-fcbox thin ac-flow__empty">
+      <div className="ac-fcbox__grid"><FlowFunnel rows={DEMO_FLOW.map((r) => ({ ...r, name: t(r.name) }))} mode={mode} /></div>
+      <div className="ac-fcbox__veil"><Ico name="database" size={30} /><span>{t("Grafik qurish uchun ma'lumot kam")}</span></div>
+    </div>
+  )
+}
+
 // "НЕРАЗОБРАННОЕ": o'rtacha ishlov vaqti, kelgan arizalar (kanal bo'yicha) va bitimga o'tganlar
 function UnsortedBox({ u }) {
   const t = useT()
@@ -95,7 +111,7 @@ function UnsortedBox({ u }) {
 function ForecastBox({ f }) {
   const t = useT()
   const plural = usePlural()
-  const cols = [['now', 'Hozir faol bitimlarda', f.active], ['d30', 'Sotuv prognozi 30 kundan keyin', f.d30], ['d60', '60 kundan keyin', f.d60], ['d90', '90 kundan keyin', f.d90]]
+  const cols = [['now', 'Hozir faol bitimlar:', f.active], ['d30', 'Sotuv prognozi 30 kundan keyin', f.d30], ['d60', '60 kundan keyin', f.d60], ['d90', '90 kundan keyin', f.d90]]
   return (
     <div className={`ac-stats-box ac-fcbox ${f.enough ? '' : 'thin'}`}>
       <div className="ac-stats-box__title">{t('Sotuv prognozi')}</div>
@@ -107,9 +123,13 @@ function ForecastBox({ f }) {
             <div className="ac-fcbox__sum">{money(v.sum)}</div>
           </div>
         ))}
-        <div className="ac-fcbox__ring"><small>{t('Sotuv sikli')}</small><b>{f.cycleDays}</b><small>{t('kun')}</small></div>
+        <div className="ac-fcbox__ring">
+          <small>{t('Jami sotuvlar')}<br />{t('{n} kun davomida').replace('{n}', f.sales?.days ?? 0)}</small>
+          <b>{f.sales?.count ?? 0}</b>
+          <small>{money(f.sales?.sum || 0)}</small>
+        </div>
       </div>
-      {!f.enough && <div className="ac-fcbox__veil"><Ico name="list" size={30} /><span>{t("Grafik qurish uchun ma'lumot kam")}</span></div>}
+      {!f.enough && <div className="ac-fcbox__veil"><Ico name="database" size={30} /><span>{t("Grafik qurish uchun ma'lumot kam")}</span></div>}
     </div>
   )
 }
@@ -185,7 +205,7 @@ function SalesPipeline({ filter, params }) {
           <Tabs value={mode} onChange={setMode} options={[['sum', "Byudjet bo'yicha"], ['count', "Soni bo'yicha"]]} />
         </div>
         <div className="ac-flow__wrap">
-          {!flow.data ? <Spin /> : rows.length === 0 || !fl?.total ? <div className="ac-stats-empty">{t("Ma'lumot yo'q")}</div> : <FlowFunnel rows={rows} mode={mode} />}
+          {!flow.data ? <Spin /> : rows.length === 0 || !fl?.total ? <FlowEmpty mode={mode} /> : <FlowFunnel rows={rows} mode={mode} />}
           <div className="ac-stats-fun__avg ac-flow__avg"><b>{avg}{t(' kun')}</b><span>{t("Bitimning o'rtacha davomiyligi")}</span></div>
         </div>
       </div>

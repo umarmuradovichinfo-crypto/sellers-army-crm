@@ -142,6 +142,8 @@ const SMALL = {
   send: <path d="M2 8l12-5.5L9.5 14 7.5 9z" {...S} />,
   camera: <><path d="M2 5.5h2.5l1.2-1.8h4.6l1.2 1.8H14v7.5H2z" {...S} /><circle cx="8" cy="9" r="2.3" {...S} /></>,
   attach: <path d="M11 5.5L6 10.5a1.8 1.8 0 0 1-2.5-2.5l5.5-5.5a3 3 0 0 1 4.2 4.2L7.5 12.5" {...S} />,
+  // amoCRM «Мало данных»: ma'lumotlar bazasi (silindr)
+  database: <g {...S}><ellipse cx="8" cy="3.5" rx="5" ry="1.8" /><path d="M3 3.5v9c0 1 2.2 1.8 5 1.8s5-.8 5-1.8v-9M3 6.5c0 1 2.2 1.8 5 1.8s5-.8 5-1.8M3 9.5c0 1 2.2 1.8 5 1.8s5-.8 5-1.8" /></g>,
   list: <path d="M5.5 4h8.5M5.5 8h8.5M5.5 12h8.5M2 4h.5M2 8h.5M2 12h.5" {...S} strokeWidth="1.6" />,
   external: <path d="M9 2.5h4.5V7M13.5 2.5L7.5 8.5M11.5 9.5v4h-9v-9h4" {...S} />,
   star: <path d="M8 1.8l1.9 4 4.3.5-3.2 3 .9 4.3L8 11.4l-3.9 2.2.9-4.3-3.2-3 4.3-.5z" {...S} />,

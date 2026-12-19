@@ -275,3 +275,6 @@
   .ac-fcbox__grid { grid-template-columns: 1fr 1fr; gap: 12px 0; }
   .ac-fcbox__ring { grid-column: 1 / -1; width: 130px; height: 130px; }
 }
+
+/* «Средняя длительность»: kam ma'lumotda namunaviy voronka xira, ustida parda (amoCRM) */
+.ac-flow__empty { position: relative; flex: 1; min-width: 0; border: 0; padding: 0; background: none; }

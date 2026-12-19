@@ -164,6 +164,13 @@ describe('Analitika va ish stoli', () => {
     }
   });
 
+  test('sotuv prognozi: «Всего продаж» — yutilgan bitimlar soni/summasi', async () => {
+    const f = (await ok('GET', '/crm/analytics/flow?from=2000-01-01&to=2100-01-01', undefined, T, 200)).forecast;
+    assert.ok(f && f.sales, 'forecast.sales yo`q');
+    for (const k of ['count', 'sum', 'days']) assert.equal(typeof f.sales[k], 'number', k);
+    assert.ok(f.sales.count >= 0 && f.sales.sum >= 0 && f.sales.days >= 0);
+  });
+
   test('vidjet maʼlumotlari (har xil ko`rinish va guruhlash)', async () => {
     for (const q of ['view=number', 'view=chart&compareBy=stage', 'view=list', 'view=chart&compareBy=assignee', 'view=chart&compareBy=lostReason', 'view=xyz']) {
       const r = await req('GET', `/crm/dashboard/widget?${q}`, undefined, T);

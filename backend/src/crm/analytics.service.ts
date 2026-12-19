@@ -353,6 +353,8 @@ export class CrmAnalyticsService {
       active: { count: active.length, sum: active.reduce((a, i) => a + (i.lead.value || 0), 0) },
       d30: horizon(30), d60: horizon(60), d90: horizon(90),
       cycleDays: Math.round(cycle),
+      // amoCRM doirasi: «Всего продаж — в течение N дней» (N — yutilgan bitimlarning o'rtacha sikli, ma'lumot bo'lmasa 0)
+      sales: { count: won.length, sum: won.reduce((a, i) => a + (i.lead.value || 0), 0), days: won.some((i) => i.lead.wonAt) ? Math.round(cycle) : 0 },
       winRate: Math.round(winRate * 100),
     };
     return { stages: open.map((s) => ({ key: s.key, name: s.name, color: s.color })), flow, unsorted, forecast };
