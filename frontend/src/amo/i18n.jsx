@@ -27,6 +27,8 @@ const RU = {
   "sys§Kiruvchi qo'ng'iroq": 'Входящий звонок',
   "sys§Qayta qo'ng'iroq qiling": 'Перезвоните',
   'Lid yaratildi': 'Сделка создана',
+  "sys§kiruvchi qo'ng'iroq": 'входящий звонок',
+  "sys§chiquvchi qo'ng'iroq": 'исходящий звонок',
   'Sotuv yopildi': 'Сделка успешно закрыта',
   "Yo'qotildi": 'Сделка закрыта и не реализована',
   'Barcha bitimlar': 'Все сделки',

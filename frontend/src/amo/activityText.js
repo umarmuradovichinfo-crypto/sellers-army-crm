@@ -46,6 +46,7 @@ export function trActivity(text, t, data) {
   if (many) return `${t('Sizga biriktirilgan lidlar')}: ${many[1]}`
   const dup = s.match(/^(\d+) ta dublikat birlashtirildi$/)
   if (dup) return `${t('Birlashtirilgan dublikatlar')}: ${dup[1]}`
+  if (/^AI xulosa — /.test(s)) return trSys(s, t)
   const task = s.match(/^Vazifa: (.+)$/)
   if (task) return `${t('Vazifa')}: ${trSys(task[1], t)}`
   const inc = s.match(/^Lid yaratildi: Kiruvchi qo'ng'iroq (.+)$/)
@@ -61,6 +62,9 @@ export function trActivity(text, t, data) {
 export function trSys(text, t) {
   const s = String(text ?? '')
   if (s === "Kiruvchi qo'ng'iroq") return t('sys§Kiruvchi qo\'ng\'iroq')
+  // AI qo'ng'iroq xulosasi izohi: «AI xulosa — kiruvchi qo'ng'iroq 2026-12-20 09:08, 1:00 …»
+  const ai = s.match(/^AI xulosa — (kiruvchi|chiquvchi) qo'ng'iroq ([^\n]*)([\s\S]*)$/)
+  if (ai) return `${t('AI xulosa')} — ${t(ai[1] === 'kiruvchi' ? "sys§kiruvchi qo'ng'iroq" : "sys§chiquvchi qo'ng'iroq")} ${ai[2]}${ai[3]}`
   const m = s.match(/^Qayta qo'ng'iroq qiling: (.+)$/)
   if (m) return `${t("sys§Qayta qo'ng'iroq qiling")}: ${m[1]}`
   return s

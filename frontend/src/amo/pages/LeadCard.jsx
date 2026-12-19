@@ -508,7 +508,7 @@ export function NoteItem({ n }) {
       <div className="ac-note__icon"><Ico name="edit" size={16} /></div>
       <div className="ac-note__body">
         <div className="ac-note__head"><span className="grow">{feedDate(n.at, t)} {n.by}</span></div>
-        <div className="ac-note__text">{n.text}</div>
+        <div className="ac-note__text">{trSys(n.text, t)}</div>
       </div>
     </div>
   )
