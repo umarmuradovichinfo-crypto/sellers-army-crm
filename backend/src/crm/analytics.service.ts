@@ -80,7 +80,10 @@ export class CrmAnalyticsService {
     let f: Record<string, any> = {};
     try { f = JSON.parse(q.filter || '{}') || {}; } catch { f = {}; }
     if (q.userIds) f.userIds = q.userIds;
-    const { rows } = await this.filteredLeads(f, userId);
+    // faqat vidjetga kerakli ustunlar (katta bazada butun qator — itemsJson va h.k. — yuklanmaydi)
+    const needCf = String(q.compareBy || '').startsWith('cf:');
+    const { rows } = await this.filteredLeads(f, userId, false,
+      needCf ? Prisma.sql`l.id, l.name, l.value, l.stage, l."assigneeId", l."createdAt", l."lostReason", l."customJson"` : Prisma.sql`l.id, l.name, l.value, l.stage, l."assigneeId", l."createdAt", l."lostReason"`);
     const from = q.from ? parseFrom(q.from) : null;
     const to = q.to ? parseTo(q.to) : null;
     const inPeriod = (d: Date) => (!from || d >= from) && (!to || d <= to);

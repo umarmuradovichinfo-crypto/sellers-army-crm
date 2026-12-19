@@ -473,6 +473,15 @@ export class CrmService {
     const stage = st.key;
     const items = this.cleanItems((dto as any).items);
     const value = items.length ? this.itemsValue(items) : (Number(dto.value) || 0);
+    // begona kontakt/kompaniyani biriktirib, kartochka orqali ma'lumotini ochib bo'lmasin (updateLead bilan bir xil)
+    if (dto.contactId) {
+      if (!(await this.prisma.contact.findUnique({ where: { id: dto.contactId }, select: { id: true } }))) throw new NotFoundException({ error: 'NOT_FOUND', message: 'Kontakt topilmadi' });
+      if (user) await this.rights.assertEntity(user, 'contacts', dto.contactId, 'view');
+    }
+    if ((dto as any).companyId) {
+      if (!(await this.prisma.company.findUnique({ where: { id: (dto as any).companyId }, select: { id: true } }))) throw new NotFoundException({ error: 'NOT_FOUND', message: 'Kompaniya topilmadi' });
+      if (user) await this.rights.assertEntity(user, 'companies', (dto as any).companyId, 'view');
+    }
     // amoCRM tez qo'shish: kontakt nomi berilsa — kontakt yaratib bitimga bog'lanadi
     let contactId = dto.contactId || null;
     if (!contactId && dto.contactName?.trim()) {

@@ -71,9 +71,12 @@ export class ContactsService {
   async getCompany(id: string, userId?: string) {
     const c = await this.prisma.company.findUnique({ where: { id } });
     if (!c) throw new NotFoundException({ error: 'NOT_FOUND', message: 'Kompaniya topilmadi' });
-    const own = await this.rights.ownersById(userId, 'leads', 'view'); // kompaniya bitimlari — bitim huquqi bo'yicha
+    const [own, ownC] = await Promise.all([
+      this.rights.ownersById(userId, 'leads', 'view'), // kompaniya bitimlari — bitim huquqi bo'yicha
+      this.rights.ownersById(userId, 'contacts', 'view'), // kompaniya kontaktlari — kontakt huquqi bo'yicha
+    ]);
     const [contacts, leads] = await Promise.all([
-      this.prisma.contact.findMany({ where: { companyId: id } }),
+      this.prisma.contact.findMany({ where: { companyId: id, ...(ownC ? { assigneeKey: { in: ownC.length ? ownC : ['__none__'] } } : {}) } }),
       this.prisma.lead.findMany({ where: { companyId: id, ...(own ? { assigneeId: { in: own.length ? own : ['__none__'] } } : {}) }, select: { id: true, name: true, stage: true, value: true } }),
     ]);
     return { company: { ...c, custom: parse(c.customJson, {}) }, contacts, leads };

@@ -141,8 +141,11 @@ export class ChatService implements OnModuleInit, OnModuleDestroy {
     return true;
   }
   /** NPS hisoboti: o'rtacha, taqsimot, so'nggi baholar */
-  async npsStats() {
-    const rows = await this.prisma.activity.findMany({ where: { type: 'nps' }, orderBy: { createdAt: 'desc' }, take: 500, select: { leadId: true, dataJson: true, createdAt: true } });
+  async npsStats(userId?: string) {
+    const all = await this.prisma.activity.findMany({ where: { type: 'nps' }, orderBy: { createdAt: 'desc' }, take: 500, select: { leadId: true, dataJson: true, createdAt: true } });
+    // «Права доступа»: cheklangan foydalanuvchi — faqat ko'ra oladigan bitimlar baholari
+    const vis = await this.rights.visibleLeadIds(userId, [...new Set(all.map((r) => r.leadId).filter((x): x is string => !!x))]);
+    const rows = vis ? all.filter((r) => r.leadId && vis.has(r.leadId)) : all;
     const scores = rows.map((r) => { try { return { leadId: r.leadId, score: Number(JSON.parse(r.dataJson || '{}').score), at: r.createdAt.toISOString() }; } catch { return null; } }).filter((x): x is { leadId: string | null; score: number; at: string } => !!x && x.score >= 1 && x.score <= 10);
     const total = scores.length;
     const promoters = scores.filter((s) => s.score >= 9).length, detractors = scores.filter((s) => s.score <= 6).length;
@@ -640,9 +643,11 @@ export class ChatService implements OnModuleInit, OnModuleDestroy {
     const from = q.from ? new Date(ymd.test(q.from) ? new Date(q.from + 'T00:00:00Z').getTime() - TZ_MS : q.from) : new Date(Date.now() - 30 * 86400000);
     const to = q.to ? new Date(ymd.test(q.to) ? new Date(q.to + 'T23:59:59Z').getTime() - TZ_MS : q.to) : new Date();
     if (isNaN(from.getTime()) || isNaN(to.getTime())) return { avgResponseSec: 0, answered: 0, waiting: 0 };
+    // xotira himoyasi: davr ko'pi bilan 93 kun (oxiridan hisoblanadi) va 100 ming xabar
+    const minFrom = new Date(to.getTime() - 93 * 86400000);
     const msgs = await this.prisma.message.findMany({
-      where: { createdAt: { gte: from, lte: new Date(to.getTime() + 7 * 86400000) } },
-      orderBy: { createdAt: 'asc' }, select: { leadId: true, direction: true, createdAt: true },
+      where: { createdAt: { gte: from < minFrom ? minFrom : from, lte: new Date(to.getTime() + 7 * 86400000) } },
+      orderBy: { createdAt: 'asc' }, select: { leadId: true, direction: true, createdAt: true }, take: 100000,
     });
     const byLead = new Map<string, { direction: string; createdAt: Date }[]>();
     for (const m of msgs) { if (!byLead.has(m.leadId)) byLead.set(m.leadId, []); byLead.get(m.leadId)!.push(m); }

@@ -302,12 +302,15 @@ export class CrmImportService {
           companyId = comp.id;
         }
         if (dup && o.dupMode === 'update') {
+          if (user) await this.rights.assertEntity(user, 'contacts', dup.id, 'edit'); // begona kontaktni import orqali qayta yozib bo'lmaydi
           const data: Record<string, unknown> = { name };
           if (phone) data.phone = phone;
           if (email) data.email = email;
           if (position) data.position = position;
           if (companyId) data.companyId = companyId;
-          data.customJson = JSON.stringify({ ...parse<Record<string, unknown>>(dup.customJson, {}), ...custom });
+          const prev = parse<Record<string, unknown>>(dup.customJson, {});
+          // mavjud kontaktning mas'uli import orqali almashmaydi (aks holda import qiluvchi egaga aylanardi)
+          data.customJson = JSON.stringify({ ...prev, ...custom, ...(prev._assigneeId ? { _assigneeId: prev._assigneeId } : {}) });
           await this.prisma.contact.update({ where: { id: dup.id }, data });
           res.updated++;
           continue;

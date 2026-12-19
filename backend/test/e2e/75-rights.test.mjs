@@ -89,6 +89,17 @@ describe("Huquqlar matritsasi (amoCRM «Права доступа»)", () => {
     assert.ok(own.contacts.total >= 1, 'admin U2 kontaktini ko`radi');
   });
 
+  test("begona kontakt/kompaniya: yangi bitimga biriktirib bo'lmaydi, kompaniya kartasida ko'rinmaydi", async () => {
+    await setRights({ leads: { add: 'A', view: 'A' }, contacts: { add: 'A', view: 'M' }, companies: { view: 'A' } });
+    const co = (await ok('POST', '/crm/companies', { name: uniq('RMC') }, A)).company;
+    const c = (await ok('POST', '/crm/contacts', { name: uniq('RMX'), companyId: co.id }, A)).contact;
+    assert.equal((await req('POST', '/crm/leads', { name: uniq('RM-idor'), contactId: c.id }, U1.token)).status, 403);
+    const card = await ok('GET', `/crm/companies/${co.id}`, undefined, U1.token, 200);
+    assert.ok(!(card.contacts || []).some((x) => x.id === c.id), 'kompaniya kartasida begona kontakt ko`rinmasligi kerak');
+    const adm = await ok('GET', `/crm/companies/${co.id}`, undefined, A, 200);
+    assert.ok(adm.contacts.some((x) => x.id === c.id));
+  });
+
   test("kontaktlar: «Если ответственный» va «Создание: Запрещено»", async () => {
     await setRights({ contacts: { add: 'D', view: 'M' } });
     assert.equal((await req('POST', '/crm/contacts', { name: uniq('K') }, U1.token)).status, 403);

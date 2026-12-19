@@ -193,7 +193,7 @@ export class DonoService {
         actions.push({ type: 'note', leadId, text });
         return { ok: true };
       }
-      case 'pipeline_summary': return this.summary();
+      case 'pipeline_summary': return this.summary(user.id);
       case 'unanswered_chats': return { chats: await this.unanswered(user.id) };
       default: throw new Error(`Noma'lum vosita: ${name}`);
     }
@@ -252,13 +252,16 @@ export class DonoService {
     return { tasks: rows.map((t) => ({ title: t.title, type: t.type, due: t.dueDate?.toISOString() || null, leadId: t.lead.id, lead: t.lead.name })) };
   }
 
-  private async summary() {
+  private async summary(userId?: string) {
     const monthStart = new Date(); monthStart.setDate(1); monthStart.setHours(0, 0, 0, 0);
+    // amoCRM «Права доступа»: faqat foydalanuvchi ko'ra oladigan bitimlar bo'yicha jami
+    const own = await this.rights.ownersById(userId, 'leads', 'view');
+    const scope = own ? { assigneeId: { in: own.length ? own : ['__none__'] } } : {};
     const [groups, stages, won, lost] = await Promise.all([
-      this.prisma.lead.groupBy({ by: ['stage'], where: { unsorted: false }, _count: { _all: true }, _sum: { value: true } }),
+      this.prisma.lead.groupBy({ by: ['stage'], where: { unsorted: false, ...scope }, _count: { _all: true }, _sum: { value: true } }),
       this.stageNames(),
-      this.prisma.lead.count({ where: { wonAt: { gte: monthStart } } }),
-      this.prisma.lead.count({ where: { lostAt: { gte: monthStart } } }),
+      this.prisma.lead.count({ where: { wonAt: { gte: monthStart }, ...scope } }),
+      this.prisma.lead.count({ where: { lostAt: { gte: monthStart }, ...scope } }),
     ]);
     return { stages: groups.map((g) => ({ stage: stages.get(g.stage)?.name || g.stage, count: g._count._all, sum: g._sum.value || 0 })), wonThisMonth: won, lostThisMonth: lost };
   }
