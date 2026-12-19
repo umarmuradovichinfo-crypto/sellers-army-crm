@@ -117,10 +117,10 @@ export class PipelineSettingsService {
     const firstOpen = stages.find((x) => x.kind === 'open');
     const preferred = preferredStage ? stages.find((x) => x.key === preferredStage && x.kind === 'open') : undefined;
     const stage = preferred?.key || firstOpen?.key || preferredStage || 'new';
-    const agg = await this.prisma.lead.aggregate({ where: { stage }, _max: { queue: true } });
+    const agg = await this.prisma.lead.aggregate({ where: { stage }, _min: { queue: true } });
     // Manba sozlamasida aniq bosqich tanlangan bo'lsa — lid to'g'ridan-to'g'ri o'sha ustunga (amoCRM: forma/Lead Ads "Этап");
     // tanlanmagan bo'lsa — voronkaning "Saralanmagan" sozlamasi bo'yicha
-    return { stage, pipelineId: pid, unsorted: preferred ? false : s.unsortedEnabled, queue: (agg._max.queue ?? -1) + 1 };
+    return { stage, pipelineId: pid, unsorted: preferred ? false : s.unsortedEnabled, queue: (agg._min.queue ?? 1) - 1 }; // yangi bitim ustun tepasida (amoCRM)
   }
 
   // ── Dublikat qidirish va birlashtirish (kiruvchi lid oqimi) ──

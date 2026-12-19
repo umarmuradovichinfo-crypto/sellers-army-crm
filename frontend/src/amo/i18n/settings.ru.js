@@ -102,7 +102,7 @@ addRu({
   'daqiqa': 'мин.',
   'soat': 'ч',
   'Mahsulotlar': 'Товары',
-  "Mahsulotlar katalogini yoqing: bitim kartochkasiga mahsulot qo'shish, summani avtomatik hisoblash va «Ro'yxatlar» bo'limidagi katalog. O'chirilsa, katalog va kartochkadagi «Mahsulotlar» bloki yashiriladi (ma'lumotlar saqlanib qoladi).": 'Включите каталог товаров: добавление товаров в карточку сделки, автоматический расчёт бюджета и каталог в разделе «Списки». При отключении каталог и блок «Товары» в карточке скрываются (данные сохраняются).',
+  "Mahsulotlar katalogini yoqing: bitim kartochkasiga mahsulot qo'shish, summani avtomatik hisoblash va «Ro'yxatlar» bo'limidagi katalog. O'chirilsa, katalog va kartochkadagi «Mahsulotlar» bloki yashiriladi (ma'lumotlar saqlanib qoladi).": 'Включите, чтобы использовать каталог товаров и анализировать продажи по каждому товару.',
   // Profil (amoCRM «Настройки профиля») va Xavfsizlik
   'Profil sozlamalari': 'Настройки профиля',
   'Foydalanuvchi ID': 'ID пользователя',
@@ -151,7 +151,7 @@ addRu({
   'Ulanmagan': 'Не подключено',
   // Asosiy sozlamalar
   'Asosiy sozlamalar': 'Основные настройки',
-  "Akkaunt nomi va manzilini o'zgartirishingiz mumkin. Faqat harf va raqamlardan foydalaning, maxsus belgilar va bo'sh joylar mumkin emas.": 'Вы можете изменить название и адрес субдомена для вашего аккаунта. Используйте только буквы и цифры. Специальные символы и пробелы не допускаются.',
+  "Akkaunt nomi va manzilini o'zgartirishingiz mumkin. Faqat harf va raqamlardan foydalaning, maxsus belgilar va bo'sh joylar mumkin emas.": 'Вы можете изменить адрес субдомена для вашего аккаунта. Используйте только буквы и цифры. Специальные символы и пробелы не допускаются.',
   'Akkaunt nomi': 'Название аккаунта',
   'Manzil': 'Адрес',
   'Til': 'Язык',
@@ -331,4 +331,9 @@ addRu({
   'Yuborilgandan keyingi xabar': 'Сообщение после отправки',
   "So'rovingiz qabul qilindi. Tez orada siz bilan bog'lanamiz.": 'Ваша заявка принята. Мы скоро с вами свяжемся.',
   'Forma rangi': 'Цвет формы',
+  "Botlar ro'yxati": 'Список ботов',
+  "Botlarni oldindan yaratib, ularni triggerlarda ishlatishingiz, mavjudlarini tahrirlashingiz mumkin": 'Вы можете заранее создавать ботов и использовать их в триггерах, а так же редактировать существующие',
+  'Yangi bot yaratish': 'Создать нового бота',
+  'Murojaatlar va NPS': 'Обращения и NPS',
+  "Mijoz bilan yozishmada NPS funksiyasi har bir murojaatni noyob suhbat raqami bilan shakllantiradi. So'rov hal qilinib, suhbat yopilgach, mijozga xizmatni o'n ballik shkala bo'yicha baholashni so'rab xabar yuboriladi.": 'При общении с клиентом функция NPS дает возможность формировать обращения с уникальным номером беседы. После решения запроса и закрытия беседы клиенту будет направлено сообщение с просьбой оценить сервис по десятибальной шкале.',
 })

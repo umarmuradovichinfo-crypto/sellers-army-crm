@@ -420,6 +420,13 @@ export class CrmService {
     return (m._max.queue ?? -1) + 1;
   }
 
+  // amoCRM: yangi yoki bosqichga (aniq joysiz) o'tkazilgan bitim ustun TEPASIDA chiqadi —
+  // aks holda ustunda 50+ bitim bo'lsa yangi bitim birinchi sahifaga tushmay qoladi
+  private async topQueue(stage: string) {
+    const m = await this.prisma.lead.aggregate({ where: { stage }, _min: { queue: true } });
+    return (m._min.queue ?? 1) - 1;
+  }
+
   // Dublikat aniqlash (telefon oxirgi 9 raqam yoki email)
   async findDuplicates(phone?: string, email?: string, excludeId?: string, userId?: string) {
     const tail = digits(phone).slice(-9);
@@ -491,7 +498,7 @@ export class CrmService {
         hot: !!dto.hot,
         nextTask: dto.nextTask || null,
         nextTaskDate: toDate(dto.nextTaskDate),
-        queue: await this.nextQueue(stage),
+        queue: await this.topQueue(stage),
         createdById: user?.id || null,
         contactId,
       },
@@ -794,8 +801,9 @@ export class CrmService {
         queue = at.queue;
         await tx.lead.updateMany({ where: { ...cond, queue: { gte: queue } }, data: { queue: { increment: 1 } } });
       } else {
-        const m = await tx.lead.aggregate({ where: cond, _max: { queue: true } });
-        queue = (m._max.queue ?? -1) + 1;
+        // joy ko'rsatilmagan (kartochkadan bosqich tanlash) — ustun tepasiga (amoCRM)
+        const m = await tx.lead.aggregate({ where: cond, _min: { queue: true } });
+        queue = (m._min.queue ?? 1) - 1;
       }
       await tx.lead.update({ where: { id }, data: { queue } });
     });
@@ -1032,7 +1040,7 @@ export class CrmService {
           source: String(r.source || r.Manba || '').trim() || null,
           value: Number(r.value || r.Byudjet) || 0,
           stage: 'new',
-          queue: await this.nextQueue('new'),
+          queue: await this.topQueue('new'),
           createdById: user?.id || null,
         },
       });
@@ -1241,7 +1249,7 @@ export class CrmService {
       if (!st) throw new BadRequestException({ error: 'BAD_STAGE', message: 'Bosqich topilmadi' });
       if (dto.pipelineId !== undefined && (dto.pipelineId || null) !== (st.pipelineId || null)) throw new BadRequestException({ error: 'BAD_STAGE', message: "Bosqich tanlangan voronkaga tegishli emas" });
       await this.assertRequiredFields(lead, dto.stageKey);
-      Object.assign(data, { stage: st.key, pipelineId: st.pipelineId || null, queue: await this.nextQueue(st.key) }, stageCloseData(st.kind));
+      Object.assign(data, { stage: st.key, pipelineId: st.pipelineId || null, queue: await this.topQueue(st.key) }, stageCloseData(st.kind));
     } else if (dto.pipelineId !== undefined) data.pipelineId = dto.pipelineId || null;
     await this.prisma.lead.update({ where: { id }, data });
     await this.activity.record(id, 'updated', { actorId: user?.id, actorName: user?.name, text: 'Saralanmagandan qabul qilindi' });

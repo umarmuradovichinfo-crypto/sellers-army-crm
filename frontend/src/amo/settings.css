@@ -154,6 +154,7 @@
 @media (max-width: 760px) {
   .ac-set-body { padding: 12px; }
   .ac-set-block { padding: 14px; }
+  .ac-set-tpl { display: block; overflow-x: auto; max-width: 100%; } /* keng jadval blok ichida suriladi, sahifa emas */
   .ac-set-row { flex-direction: column; align-items: stretch; gap: 4px; }
   .ac-set-row__label { width: auto; }
   .ac-set-row .ac-input, .ac-set-row .ac-select { width: 100%; max-width: none; }

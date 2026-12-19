@@ -132,7 +132,8 @@ export default function SettingsUsers() {
     const r = roleByKey[u.roleKey]
     if (!r) return null
     if (u.roleKey === 'super_admin') return col === 'deals' ? <span className="ac-set-admin">{t('Administrator')}</span> : null
-    if (col === 'deals') return r.name
+    // amoCRM: huquq profili tanlangan foydalanuvchida faqat profil nomi (birinchi ustunda), nuqtalar — individual huquqlarda
+    if (r.name) return col === 'deals' ? r.name : null
     return <Dots t={t} flags={rightsOf(r.permissions, col)} />
   }
 

@@ -1,5 +1,6 @@
 // amoCRM "Настройки": chap panel (SectionAside) + bo'limlar — umumiy / foydalanuvchilar / chatlar / xavfsizlik.
 import React, { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import SectionAside from '../SectionAside'
 import { Ico } from '../AmoIcons'
 import { useI18n, useT } from '../i18n'
@@ -274,44 +275,13 @@ function ChatsSection() {
         </div>
 
         <div className="ac-set-block">
-          <label className="ac-set-toggle">
-            <span className={`ac-switch ${form?.shortLinks ? 'on' : ''}`} onClick={(e) => { e.preventDefault(); if (canManage) setForm((f) => ({ ...f, shortLinks: !f.shortLinks })) }} />
-            <h2 className="ac-set-block__title" style={{ margin: 0 }}>{t('Havolalarni qisqartirish')}</h2>
-          </label>
-          <div className="ac-set-block__desc">{t("Yoqilsa, mijozga yuborilgan har bir havola almashtiriladi. Shu tufayli mijoz havolani ochganini kuzatishingiz mumkin: u bosganda bitim lentasida «Havola ochildi» yozuvi paydo bo'ladi va mas'ulga bildirishnoma boradi.")}</div>
-        </div>
-
-        <div className="ac-set-block">
-          <label className="ac-set-toggle">
-            <span className={`ac-switch ${form?.nps?.on ? 'on' : ''}`} onClick={(e) => { e.preventDefault(); if (canManage) setNps({ on: !form?.nps?.on }) }} />
-            <h2 className="ac-set-block__title" style={{ margin: 0 }}>{t('NPS — mijoz bahosi')}</h2>
-          </label>
-          <div className="ac-set-block__desc">{t("Suhbat yopilganda mijozga xabar yuboriladi va u xizmatni 1 dan 10 gacha baholaydi. Baho bitim lentasida va quyidagi hisobotda ko'rinadi.")}</div>
-          {form?.nps?.on && (
-            <>
-              <div className="ac-set-row"><div className="ac-set-row__label" style={{ width: 150 }}>{t("So'rov matni")}</div><input className="ac-input" style={{ width: 420, maxWidth: '100%' }} disabled={!canManage} value={form.nps.ask || ''} onChange={(e) => setNps({ ask: e.target.value })} /></div>
-              <div className="ac-set-row"><div className="ac-set-row__label" style={{ width: 150 }}>{t('Rahmat matni')}</div><input className="ac-input" style={{ width: 420, maxWidth: '100%' }} disabled={!canManage} value={form.nps.thanks || ''} onChange={(e) => setNps({ thanks: e.target.value })} /></div>
-            </>
-          )}
-          {npsSt && npsSt.total > 0 && (
-            <div className="ac-set-nps">
-              <div><b>{npsSt.avg}</b><span>{t("O'rtacha baho")}</span></div>
-              <div><b>{npsSt.nps}</b><span>NPS</span></div>
-              <div><b>{npsSt.total}</b><span>{t('Baholar soni')}</span></div>
-              <div className="ac-set-nps__bars">{npsSt.dist.map((n, i) => <i key={i} title={`${i + 1}: ${n}`} style={{ height: `${Math.max(4, (n / Math.max(1, ...npsSt.dist)) * 44)}px` }}><em>{i + 1}</em></i>)}</div>
-            </div>
-          )}
-        </div>
-
-        <div className="ac-set-block">
-          <h2 className="ac-set-block__title">{t('Murojaatlar')}</h2>
-          <div className="ac-set-block__desc">{t("Mijoz bilan har bir yozishma raqamlangan suhbat («Беседа № …») bo'ladi. Javobsiz va o'qilmagan suhbatlar belgilangan vaqtdan keyin avtomatik yopiladi; mijoz qayta yozsa — yangi raqamli suhbat ochiladi.")}</div>
-          <div className="ac-set-row">
-            <div className="ac-set-row__label" style={{ width: 'auto', marginRight: 12 }}>{t("Xabar o'qilmagan va javob bo'lmasa, suhbatni avtomatik yopish")}</div>
-            <select className="ac-select" value={form?.autoCloseHours || 0} disabled={!canManage} onChange={(e) => setForm((f) => ({ ...f, autoCloseHours: Number(e.target.value) }))}>
-              {[0, 1, 3, 6, 12, 24, 48, 72, 168].map((h) => <option key={h} value={h}>{h === 0 ? t('Hech qachon') : h < 24 ? `${h} ${t('soat')}` : `${h / 24} ${t('kun')}`}</option>)}
-            </select>
-          </div>
+          <h2 className="ac-set-block__title">{t('Botlar ro\'yxati')}</h2>
+          <div className="ac-set-block__desc">{t("Botlarni oldindan yaratib, ularni triggerlarda ishlatishingiz, mavjudlarini tahrirlashingiz mumkin")}</div>
+          <table className="ac-table ac-set-tpl">
+            <thead><tr><th>{t('Nomi')}</th><th>{t('Holat')}</th></tr></thead>
+            <tbody>{bots.map((b) => <tr key={b.id}><td><Link to="/bots">{b.name}</Link></td><td>{t(b.active ? 'bots§Faol' : "O'chirilgan")}</td></tr>)}</tbody>
+          </table>
+          {canManage && <Link className="ac-set-addlink" to="/bots">+ {t('Yangi bot yaratish')}</Link>}
         </div>
 
         <div className="ac-set-block">
@@ -344,6 +314,14 @@ function ChatsSection() {
               </div>
             </div>
           )}
+        </div>
+
+        <div className="ac-set-block">
+          <label className="ac-set-toggle">
+            <span className={`ac-switch ${form?.shortLinks ? 'on' : ''}`} onClick={(e) => { e.preventDefault(); if (canManage) setForm((f) => ({ ...f, shortLinks: !f.shortLinks })) }} />
+            <h2 className="ac-set-block__title" style={{ margin: 0 }}>{t('Havolalarni qisqartirish')}</h2>
+          </label>
+          <div className="ac-set-block__desc">{t("Yoqilsa, mijozga yuborilgan har bir havola almashtiriladi. Shu tufayli mijoz havolani ochganini kuzatishingiz mumkin: u bosganda bitim lentasida «Havola ochildi» yozuvi paydo bo'ladi va mas'ulga bildirishnoma boradi.")}</div>
         </div>
 
         <div className="ac-set-block">
@@ -384,6 +362,34 @@ function ChatsSection() {
           <div className="ac-set-row" style={{ marginTop: 12, alignItems: 'flex-start' }}>
             <div className="ac-set-row__label" style={{ width: 'auto', marginRight: 12, paddingTop: 8 }}>{t("E'tiborsiz qoldiriladigan iboralar")}</div>
             <textarea className="ac-input" rows={2} style={{ width: 300 }} disabled={!canManage} placeholder={t("Har biri yangi qatordan: rahmat, ok, yaxshi")} value={(form?.ignorePhrases || []).join('\n')} onChange={(e) => setForm((f) => ({ ...f, ignorePhrases: e.target.value.split('\n') }))} />
+          </div>
+        </div>
+
+        <div className="ac-set-block">
+          <label className="ac-set-toggle">
+            <span className={`ac-switch ${form?.nps?.on ? 'on' : ''}`} onClick={(e) => { e.preventDefault(); if (canManage) setNps({ on: !form?.nps?.on }) }} />
+            <h2 className="ac-set-block__title" style={{ margin: 0 }}>{t('Murojaatlar va NPS')}</h2>
+          </label>
+          <div className="ac-set-block__desc">{t("Mijoz bilan yozishmada NPS funksiyasi har bir murojaatni noyob suhbat raqami bilan shakllantiradi. So'rov hal qilinib, suhbat yopilgach, mijozga xizmatni o'n ballik shkala bo'yicha baholashni so'rab xabar yuboriladi.")}</div>
+          {form?.nps?.on && (
+            <>
+              <div className="ac-set-row"><div className="ac-set-row__label" style={{ width: 150 }}>{t("So'rov matni")}</div><input className="ac-input" style={{ width: 420, maxWidth: '100%' }} disabled={!canManage} value={form.nps.ask || ''} onChange={(e) => setNps({ ask: e.target.value })} /></div>
+              <div className="ac-set-row"><div className="ac-set-row__label" style={{ width: 150 }}>{t('Rahmat matni')}</div><input className="ac-input" style={{ width: 420, maxWidth: '100%' }} disabled={!canManage} value={form.nps.thanks || ''} onChange={(e) => setNps({ thanks: e.target.value })} /></div>
+            </>
+          )}
+          {npsSt && npsSt.total > 0 && (
+            <div className="ac-set-nps">
+              <div><b>{npsSt.avg}</b><span>{t("O'rtacha baho")}</span></div>
+              <div><b>{npsSt.nps}</b><span>NPS</span></div>
+              <div><b>{npsSt.total}</b><span>{t('Baholar soni')}</span></div>
+              <div className="ac-set-nps__bars">{npsSt.dist.map((n, i) => <i key={i} title={`${i + 1}: ${n}`} style={{ height: `${Math.max(4, (n / Math.max(1, ...npsSt.dist)) * 44)}px` }}><em>{i + 1}</em></i>)}</div>
+            </div>
+          )}
+          <div className="ac-set-row">
+            <div className="ac-set-row__label" style={{ width: 'auto', marginRight: 12 }}>{t("Xabar o'qilmagan va javob bo'lmasa, suhbatni avtomatik yopish")}</div>
+            <select className="ac-select" value={form?.autoCloseHours || 0} disabled={!canManage} onChange={(e) => setForm((f) => ({ ...f, autoCloseHours: Number(e.target.value) }))}>
+              {[0, 1, 3, 6, 12, 24, 48, 72, 168].map((h) => <option key={h} value={h}>{h === 0 ? t('Hech qachon') : h < 24 ? `${h} ${t('soat')}` : `${h / 24} ${t('kun')}`}</option>)}
+            </select>
           </div>
         </div>
 

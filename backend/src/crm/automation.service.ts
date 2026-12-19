@@ -332,8 +332,9 @@ export class AutomationService implements OnModuleInit, OnModuleDestroy {
   }
 
   private async nextQueue(stage: string) {
-    const m = await this.prisma.lead.aggregate({ where: { stage }, _max: { queue: true } });
-    return (m._max.queue ?? -1) + 1;
+    // amoCRM: yangi/ko'chirilgan bitim ustun tepasida
+    const m = await this.prisma.lead.aggregate({ where: { stage }, _min: { queue: true } });
+    return (m._min.queue ?? 1) - 1;
   }
 
   private async exec(act: Action, leadId: string, ctx: Ctx): Promise<string | null> {

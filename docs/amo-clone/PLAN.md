@@ -239,6 +239,13 @@ Bo'lim faqat shu to'rttasi o'tgandan keyin [x] bo'ladi.
     j) Umumiy — [x] bildirishnomalar markazi: sarlavha — voqea turi («Задача на сегодня», «Просроченная задача», «Новая заявка»),
        pastida bitim/vazifa nomi; ruscha interfeysda ham to'liq tarjima.
     i) Sozlamalar — 37-band.
+    20.12 (localhost, QA + amoCRM bilan qayta solishtirish): Ish stoli — davr va «Все/Мои» alohida bloklar, «Настроить» amo
+       uslubida, period=day manzili, vidjetda top-3 + «Другие»; Analitika — «Новые» bloki o'lchami; Sozlamalar → Umumiy matnlar,
+       Foydalanuvchilar (profil nomi faqat birinchi huquq ustunida), Chatlar (amo tartibi, «Список ботов», «Обращения и NPS»);
+       qidiruvda Enter/Esc panelni yopadi, term=; /contacts/list/* manzillari. BUGLAR: kontakt telefoni birinchi belgidan
+       keyin yo'qolardi (bitim + kontakt kartochkasi); telefon/emailli kontaktsiz bitimlar — kontakt avtomatik (forma, Lead Ads,
+       yangi bitim, eski ma'lumot backfill), kontakt mas'uli = bitim mas'uli. QOLDI: Xavfsizlik — amo'da IP/zaxira yig'iladigan
+       bo'limlar + Enterprise bloklar (bizga kerak emas).
     k) Keyinga qoldirilganlardan: [x] «Обращения» — javobsiz suhbatni N soat/kundan keyin avtomatik yopish (Robot, har 10 daqiqa;
        mijoz qayta yozsa yangi raqamli suhbat).
        [x] «Сокращать ссылки» — mijozga yuborilgan havolalar /api/v1/l/:code qisqa havolasiga almashadi; mijoz bosganda 302, bitim

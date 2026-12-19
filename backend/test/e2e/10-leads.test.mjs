@@ -128,6 +128,23 @@ describe('Bitim: bosqichlar va yopish', () => {
   });
 });
 
+describe('Voronka tartibi (amoCRM: yangi bitim ustun tepasida)', () => {
+  test('yangi va kartochkadan ko`chirilgan bitim ustunning birinchi kartasi bo`ladi', async () => {
+    const top = async (stageKey) => {
+      const r = await ok('GET', `/crm/pipeline/stage-leads?stage=${encodeURIComponent(stageKey)}&limit=1`, undefined, T, 200);
+      return (r.leads || r.items || r.cards || [])[0]?.id;
+    };
+    const a = await newLead(T, { stage: firstOpen.key });
+    const b = await newLead(T, { stage: firstOpen.key });
+    assert.equal(await top(b.stage || firstOpen.key), b.id, 'eng yangi bitim tepada emas');
+    const second = ST.filter((s) => s.kind === 'open' && s.key !== (b.stage || firstOpen.key))[0];
+    if (second) {
+      await ok('PATCH', `/crm/leads/${a.id}/move`, { stageId: second.key }, T, 200);
+      assert.equal(await top(second.key), a.id, 'bosqichga o`tkazilgan bitim tepada emas');
+    }
+  });
+});
+
 describe('Izoh va vazifalar', () => {
   test("bo'sh izoh → 400", async () => {
     const l = await newLead(T);
