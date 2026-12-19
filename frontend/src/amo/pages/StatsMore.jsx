@@ -177,9 +177,11 @@ export function StatsEvents({ members }) {
 export function StatsCalls({ filter, params }) {
   const t = useT()
   const [mode, setMode] = useState('count')
-  const { data } = useApi(() => crmService.analyticsCalls({ from: params.from, to: params.to }), [params.from, params.to], null)
+  const q = { from: params.from, to: params.to, minDur: filter.minDur || undefined, maxDur: filter.maxDur || undefined, status: filter.callStatus || undefined }
+  const { data } = useApi(() => crmService.analyticsCalls(q), [JSON.stringify(q)], null)
   if (!data) return <Spin />
-  const rows = byUsers(data.byEmployee || [], filter).map((r) => {
+  // amoCRM: xodimga biriktirilmagan qo'ng'iroqlar «Робот» nomida
+  const rows = byUsers(data.byEmployee || [], filter).map((r) => (r.id === '—' ? { ...r, name: t('Robot') } : r)).map((r) => {
     const inV = mode === 'count' ? (r.inCount ?? 0) : (r.inDur ?? 0)
     const outV = mode === 'count' ? (r.outCount ?? r.count) : (r.outDur ?? r.totalDur)
     return { ...r, inV, outV, tot: inV + outV }

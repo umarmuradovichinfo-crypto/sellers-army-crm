@@ -161,9 +161,9 @@
 .ac-stats-call__who small { display: block; color: var(--palette-text-secondary-dark); font-size: 13px; }
 .ac-stats-call__track { flex: 1; display: flex; align-items: center; min-width: 0; }
 .ac-stats-call__bar { display: flex; height: 29px; min-width: 22px; transition: width 0.4s; overflow: hidden; }
-.ac-stats-call__in, .ac-stats-call__out { display: flex; align-items: center; font-size: 13px; padding: 0 5px; color: rgba(0, 0, 0, 0.45); background: var(--c); }
-.ac-stats-call__out { justify-content: flex-end; background: color-mix(in srgb, var(--c) 55%, #2a2a2a); }
-.ac-stats-call__total { margin-left: 8px; font: 300 26px var(--font-main); color: var(--palette-text-primary); }
+.ac-stats-call__in, .ac-stats-call__out { display: flex; align-items: center; font-size: 15px; padding: 0 5px; color: rgba(255, 255, 255, 0.85); background: var(--c); } /* amoCRM: raqamlar oq */
+.ac-stats-call__out { justify-content: flex-end; background: color-mix(in srgb, var(--c) 45%, transparent); } /* amoCRM: chiquvchi — shu rangning ochroq tusi */
+.ac-stats-call__total { margin-left: 8px; font: 300 30px var(--font-main); color: var(--palette-text-primary); }
 
 /* ── Maqsadlar ── */
 .ac-stats-goals { position: relative; }

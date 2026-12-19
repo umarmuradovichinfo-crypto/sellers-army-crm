@@ -39,7 +39,7 @@ export function presetRange(preset, custom) {
   return {}
 }
 
-export function defaultFilter(preset = 'month') { return { preset, from: '', to: '', pipelineId: '', userIds: [], cf: {}, utm: {} } }
+export function defaultFilter(preset = 'month') { return { preset, from: '', to: '', pipelineId: '', userIds: [], cf: {}, utm: {}, minDur: '', maxDur: '', callStatus: '' } }
 
 // filter → API params
 export function useParams(filter, withPipeline = true) {
@@ -59,7 +59,7 @@ export const byUsers = (rows, filter) => (filter.userIds.length ? rows.filter((r
 
 export function Spin() { return <div className="ac-stats-spin"><div className="ac-spinner" /></div> }
 
-const PRESETS = [['all', 'Hammasi'], ['today', 'Bugun'], ['yesterday', 'Kecha'], ['week', 'Bu hafta'], ['month', 'Bu oy'], ['range', 'Oraliq']]
+const PRESETS = [['all', 'Butun vaqt davomida'], ['today', 'Bugun'], ['yesterday', 'Kecha'], ['week', 'Bu hafta'], ['month', 'Bu oy'], ['range', 'Oraliq']]
 
 // fields: 'period' | 'pipeline' | 'users' | 'cf' (qo'shimcha maydonlar + UTM)
 // amoCRM (.analytics-sidebar): chapdan chiquvchi panel, "ФИЛЬТР | Применить", ixcham qatorlar; o'zgarishlar "Qo'llash" bilan
@@ -96,6 +96,19 @@ function FilterPanel({ open, filter, setFilter, fields, pipelines, members, onCl
       )}
       {fields.includes('users') && (
         <MultiSelect label="" emptyText="Menejerlar" options={members.map((m) => ({ value: String(m.id), label: m.name }))} value={d.userIds} onChange={(v) => set({ userIds: v })} />
+      )}
+      {fields.includes('calls') && (
+        <>
+          <div className="ac-stats-fpanel__cap">{t("Qo'ng'iroq davomiyligi")}</div>
+          <div className="ac-stats-fpanel__range">
+            <input type="number" min="0" className="ac-input" placeholder={t('sek')} value={d.minDur || ''} onChange={(e) => set({ minDur: e.target.value })} />
+            <span>-</span>
+            <input type="number" min="0" className="ac-input" placeholder={t('sek')} value={d.maxDur || ''} onChange={(e) => set({ maxDur: e.target.value })} />
+          </div>
+          <div className="ac-stats-fpanel__cap">{t("Qo'ng'iroq holati")}</div>
+          <MultiSelect single search={false} chevron label="" emptyText={t("Qo'ng'iroq holati: barcha holatlar")} value={d.callStatus || ''} onChange={(v) => set({ callStatus: v || '' })}
+            options={[{ value: '', label: t("Qo'ng'iroq holati: barcha holatlar") }, { value: 'answered', label: t("Suhbat bo'lib o'tdi") }, { value: 'missed', label: t("Bog'lanib bo'lmadi") }]} />
+        </>
       )}
       {cfList.map((fd) => (
         <div key={fd.key} className="ac-stats-fpanel__cf">

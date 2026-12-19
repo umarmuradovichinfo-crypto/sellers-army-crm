@@ -377,10 +377,16 @@ export class CrmAnalyticsService {
   }
 
   // ── Qo'ng'iroqlar hisoboti (CallLog) ──
-  async calls(params: { from?: string; to?: string; datePreset?: string }, userId?: string) {
+  async calls(params: { from?: string; to?: string; datePreset?: string; minDur?: string; maxDur?: string; status?: string }, userId?: string) {
     // amoCRM «Права доступа»: cheklangan foydalanuvchi faqat ko'ra oladigan xodimlar qo'ng'iroqlarini ko'radi
     const own = await this.rights.ownersById(userId, 'leads', 'view');
-    const where = { ...this.range('startedAt', params), ...(own ? { userId: { in: own.length ? own : ['__none__'] } } : {}) };
+    const where: Record<string, any> = { ...this.range('startedAt', params), ...(own ? { userId: { in: own.length ? own : ['__none__'] } } : {}) };
+    // amoCRM filtri: «Продолжительность звонка» (soniya, dan–gacha) va «Статус звонка»
+    const minD = Number(params.minDur), maxD = Number(params.maxDur);
+    if ((params.minDur && Number.isFinite(minD)) || (params.maxDur && Number.isFinite(maxD)))
+      where.durationSec = { ...(params.minDur && Number.isFinite(minD) ? { gte: minD } : {}), ...(params.maxDur && Number.isFinite(maxD) ? { lte: maxD } : {}) };
+    if (params.status === 'answered') where.status = { in: ['answered', 'completed'] };
+    else if (params.status === 'missed') where.status = { in: ['missed', 'failed'] };
     const [logs, nameById] = await Promise.all([
       this.prisma.callLog.findMany({ where }),
       this.userNames(),

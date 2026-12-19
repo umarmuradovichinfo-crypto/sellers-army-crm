@@ -24,8 +24,8 @@ export class CrmAnalyticsController {
   }
 
   @Get('calls')
-  calls(@CurrentUser('id') userId: string, @Query('from') from?: string, @Query('to') to?: string, @Query('datePreset') datePreset?: string) {
-    return this.s.calls({ from, to, datePreset }, userId);
+  calls(@CurrentUser('id') userId: string, @Query() q: Record<string, string>) {
+    return this.s.calls({ from: q.from, to: q.to, datePreset: q.datePreset, minDur: q.minDur, maxDur: q.maxDur, status: q.status }, userId);
   }
 
   @Get('events')

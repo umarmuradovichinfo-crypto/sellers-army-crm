@@ -454,7 +454,7 @@ const SECTIONS = {
   consolidated: { title: 'Umumiy hisobot', fields: ['period', 'pipeline', 'users', 'cf'], preset: 'all' },
   by_activities: { title: "Barcha xodimlar bo'yicha hisobot", fields: ['period', 'users'], preset: 'week' },
   events: { title: '', fields: [], preset: 'all' },
-  calls: { title: "Qo'ng'iroqlar", fields: ['period', 'users'], preset: 'month' },
+  calls: { title: "Qo'ng'iroqlar", fields: ['period', 'users', 'calls'], preset: 'all' },
   goals: { title: 'Bitimlar bo\'yicha maqsadlar', fields: ['users'], preset: 'month' },
 }
 

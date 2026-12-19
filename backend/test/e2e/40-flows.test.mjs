@@ -194,6 +194,17 @@ describe('Analitika va ish stoli', () => {
     assert.ok(typeof after.inWork === 'number');
   });
 
+  test('qo`ng`iroqlar hisoboti: holat va davomiylik filtri', async () => {
+    const all = await ok('GET', '/crm/analytics/calls', undefined, T, 200);
+    const ans = await ok('GET', '/crm/analytics/calls?status=answered', undefined, T, 200);
+    const mis = await ok('GET', '/crm/analytics/calls?status=missed', undefined, T, 200);
+    assert.ok(ans.total + mis.total <= all.total);
+    const long = await ok('GET', '/crm/analytics/calls?minDur=999999', undefined, T, 200);
+    assert.equal(long.total, 0);
+    const any = await ok('GET', '/crm/analytics/calls?minDur=0&maxDur=999999', undefined, T, 200);
+    assert.equal(any.total, all.total);
+  });
+
   test('vidjet maʼlumotlari (har xil ko`rinish va guruhlash)', async () => {
     for (const q of ['view=number', 'view=chart&compareBy=stage', 'view=list', 'view=chart&compareBy=assignee', 'view=chart&compareBy=lostReason', 'view=xyz']) {
       const r = await req('GET', `/crm/dashboard/widget?${q}`, undefined, T);
