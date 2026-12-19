@@ -264,7 +264,12 @@ function ContactAdder({ exclude, onLink }) {
     <div className="ac-linked">
       <div className="ac-linked__search">
         <input autoFocus className="ac-input" placeholder={t('Ism, telefon yoki email')} value={q} onChange={(e) => setQ(e.target.value)}
-          onBlur={() => !q.trim() && setAdding(false)} onKeyDown={(e) => e.key === 'Escape' && setAdding(false)} />
+          onBlur={() => !q.trim() && setAdding(false)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setAdding(false)
+            // amoCRM: Enter — birinchi topilgan kontakt, bo'lmasa yangi kontakt
+            if (e.key === 'Enter' && q.trim()) { e.preventDefault(); const f = found.find((c) => !exclude.includes(c.id)); pick(f || { name: q.trim(), isNew: true }) }
+          }} />
         {q.trim() && (
           <div className="ac-linked__results">
             {found.filter((c) => !exclude.includes(c.id)).map((c) => <div key={c.id} className="ac-linked__result" onMouseDown={(e) => { e.preventDefault(); pick(c) }}>{c.name} <span className="ac-muted">{c.phone || ''}</span></div>)}
@@ -1156,7 +1161,8 @@ export default function LeadCard() {
               {botPick && <BotPick leadId={lead.id} onClose={(ran) => { setBotPick(false); if (ran) { loadLead(); loadFeed() } }} />}
             </div>
             <div className="ac-cf__meta" onClick={(e) => { if (e.target === e.currentTarget && tagInput === null) setTagInput('') }}>
-              {!isNew && v.n && <span>#{String(lead.id).slice(-8)}</span>}
+              {/* amoCRM: nom ostidagi «#raqam» nomdagi raqam bilan bir xil («Сделка #263084» → #263084) */}
+              {!isNew && v.n && <span>#{(/#(\d+)\s*$/.exec(v.n || '') || [])[1] || String(lead.id).slice(-8)}</span>}
               {dups.length > 0 && (
                 <span className="ac-cf__dup-wrap">
                   <button className="ac-cf__dup" onClick={() => setDupOpen((x) => !x)}>{t('Dubl?')}</button>

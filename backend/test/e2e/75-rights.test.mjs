@@ -77,6 +77,18 @@ describe("Huquqlar matritsasi (amoCRM «Права доступа»)", () => {
     assert.ok(!tl.tasks.some((x) => x.id === t.id), "boshqaning bitimi vazifasi ro'yxatda");
   });
 
+  test("Сводный отчет: userIds filtri huquqni kengaytira olmaydi (boshqa xodim kontaktlari sanalmaydi)", async () => {
+    await setRights({ leads: { view: 'M' }, contacts: { add: 'A', view: 'M' }, companies: { view: 'M' } });
+    await ok('POST', '/crm/contacts', { name: uniq('RMS'), custom: { _assigneeId: U2.id } }, A);
+    const r = await req('GET', `/crm/analytics/summary?userIds=${U2.id}`, undefined, U1.token);
+    if (r.status === 200) {
+      assert.equal(r.data.contacts.total, 0, 'U1 boshqa xodim (U2) kontaktlarini sanamasligi kerak');
+      assert.equal(r.data.tasks.total, 0);
+    } else assert.equal(r.status, 403);
+    const own = await ok('GET', `/crm/analytics/summary?userIds=${U2.id}`, undefined, A, 200);
+    assert.ok(own.contacts.total >= 1, 'admin U2 kontaktini ko`radi');
+  });
+
   test("kontaktlar: «Если ответственный» va «Создание: Запрещено»", async () => {
     await setRights({ contacts: { add: 'D', view: 'M' } });
     assert.equal((await req('POST', '/crm/contacts', { name: uniq('K') }, U1.token)).status, 403);

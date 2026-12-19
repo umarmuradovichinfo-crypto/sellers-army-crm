@@ -47,7 +47,7 @@ export class CrmAnalyticsService {
    * Analitika filtri: bitimlar ro'yxatidagi BARCHA parametrlar (list-query.leadConds) + voronka (pipelineId) + userIds (mas'ullar).
    * `stripDates` — sana bloki tashqarida alohida (timeline/employees) ishlatilganda.
    */
-  private async filteredLeads(q: Record<string, any>, userId?: string, stripDates = false): Promise<{ rows: any[]; ctx: LeadCtx }> {
+  private async filteredLeads(q: Record<string, any>, userId?: string, stripDates = false, cols?: Prisma.Sql): Promise<{ rows: any[]; ctx: LeadCtx }> {
     const [stages, fields] = await Promise.all([
       this.prisma.crmStage.findMany({ select: { key: true, kind: true } }),
       this.prisma.crmField.findMany({ where: { entity: 'lead' }, select: { key: true, type: true } }),
@@ -66,7 +66,7 @@ export class CrmAnalyticsService {
     }
     if (stripDates) { delete f.from; delete f.to; delete f.datePreset; delete f.dateField; delete f.period; }
     const rows = await this.prisma.$queryRaw<any[]>(
-      Prisma.sql`SELECT l.* FROM leads l WHERE ${and([Prisma.sql`l.unsorted = FALSE`, ...leadConds(f as LeadFilter, ctx)])}`,
+      Prisma.sql`SELECT ${cols ?? Prisma.sql`l.*`} FROM leads l WHERE ${and([Prisma.sql`l.unsorted = FALSE`, ...leadConds(f as LeadFilter, ctx)])}`,
     );
     return { rows, ctx };
   }
@@ -371,9 +371,13 @@ export class CrmAnalyticsService {
     return { [field]: r };
   }
 
+  // Nomlar barcha xodimlar uchun (nofaol/o'chirilganlar ham — aks holda hisobotda xom ID chiqadi)
   private async userNames() {
-    const users = await this.prisma.user.findMany({ where: { isActive: true }, select: { id: true, name: true } });
+    const users = await this.prisma.user.findMany({ select: { id: true, name: true } });
     return new Map(users.map((u) => [u.id, u.name]));
+  }
+  private async activeUserIds() {
+    return (await this.prisma.user.findMany({ where: { isActive: true }, select: { id: true } })).map((u) => u.id);
   }
 
   // ── Qo'ng'iroqlar hisoboti (CallLog) ──
@@ -387,44 +391,48 @@ export class CrmAnalyticsService {
       where.durationSec = { ...(params.minDur && Number.isFinite(minD) ? { gte: minD } : {}), ...(params.maxDur && Number.isFinite(maxD) ? { lte: maxD } : {}) };
     if (params.status === 'answered') where.status = { in: ['answered', 'completed'] };
     else if (params.status === 'missed') where.status = { in: ['missed', 'failed'] };
-    const [logs, nameById] = await Promise.all([
-      this.prisma.callLog.findMany({ where }),
+    // Yig'ish SQL'da (groupBy) — «За все время» da ham butun jadval xotiraga yuklanmaydi
+    const [groups, nameById] = await Promise.all([
+      this.prisma.callLog.groupBy({ by: ['userId', 'direction', 'status'], where, _count: { _all: true }, _sum: { durationSec: true } }),
       this.userNames(),
     ]);
     const isMissed = (s: string) => s === 'missed' || s === 'failed';
     const isAnswered = (s: string) => s === 'answered' || s === 'completed';
 
-    const totalDuration = logs.reduce((a, c) => a + (c.durationSec || 0), 0);
-    const answered = logs.filter((c) => isAnswered(c.status));
-
     const empMap = new Map<string, { count: number; answered: number; missed: number; totalDur: number; inCount: number; outCount: number; inDur: number; outDur: number }>();
-    const dayMap = new Map<string, { in: number; out: number; missed: number }>();
-    for (const c of logs) {
-      const ek = c.userId || '—';
+    let total = 0, inbound = 0, missed = 0, answered = 0, totalDuration = 0;
+    for (const g of groups) {
+      const n = g._count._all, dur = g._sum.durationSec || 0;
+      const ek = g.userId || '—';
       const e = empMap.get(ek) || { count: 0, answered: 0, missed: 0, totalDur: 0, inCount: 0, outCount: 0, inDur: 0, outDur: 0 };
-      e.count++;
-      if (c.direction === 'in') { e.inCount++; e.inDur += c.durationSec || 0; } else { e.outCount++; e.outDur += c.durationSec || 0; }
-      if (isAnswered(c.status)) e.answered++;
-      if (isMissed(c.status)) e.missed++;
-      e.totalDur += c.durationSec || 0;
+      e.count += n; e.totalDur += dur;
+      if (g.direction === 'in') { e.inCount += n; e.inDur += dur; inbound += n; } else { e.outCount += n; e.outDur += dur; }
+      if (isAnswered(g.status)) { e.answered += n; answered += n; }
+      if (isMissed(g.status)) { e.missed += n; missed += n; }
       empMap.set(ek, e);
-
-      const dk = new Date(c.startedAt.getTime() + 5 * 3600_000).toISOString().slice(0, 10); // Toshkent kuni (UTC+5)
-      const d = dayMap.get(dk) || { in: 0, out: 0, missed: 0 };
-      if (c.direction === 'in') d.in++;
-      else d.out++;
-      if (isMissed(c.status)) d.missed++;
-      dayMap.set(dk, d);
+      total += n; totalDuration += dur;
+    }
+    // Kunlik taqsimot faqat sana oralig'i bilan (chegarasiz davrda — bo'sh)
+    const dayMap = new Map<string, { in: number; out: number; missed: number }>();
+    if (params.from || params.to || params.datePreset) {
+      const logs = await this.prisma.callLog.findMany({ where, select: { startedAt: true, direction: true, status: true }, take: 50000 });
+      for (const c of logs) {
+        const dk = new Date(c.startedAt.getTime() + 5 * 3600_000).toISOString().slice(0, 10); // Toshkent kuni (UTC+5)
+        const d = dayMap.get(dk) || { in: 0, out: 0, missed: 0 };
+        if (c.direction === 'in') d.in++; else d.out++;
+        if (isMissed(c.status)) d.missed++;
+        dayMap.set(dk, d);
+      }
     }
 
     return {
-      total: logs.length,
-      inbound: logs.filter((c) => c.direction === 'in').length,
-      outbound: logs.filter((c) => c.direction !== 'in').length,
-      missed: logs.filter((c) => isMissed(c.status)).length,
-      answered: answered.length,
+      total,
+      inbound,
+      outbound: total - inbound,
+      missed,
+      answered,
       totalDuration,
-      avgDuration: answered.length ? Math.round(totalDuration / answered.length) : 0,
+      avgDuration: answered ? Math.round(totalDuration / answered) : 0,
       byEmployee: [...empMap.entries()]
         .map(([id, v]) => ({
           id,
@@ -443,6 +451,7 @@ export class CrmAnalyticsService {
       byDay: [...dayMap.entries()].map(([date, v]) => ({ date, ...v })).sort((a, b) => a.date.localeCompare(b.date)),
     };
   }
+
 
   // ── Hodisalar hisoboti (Activity log) ──
   /**
@@ -507,9 +516,14 @@ export class CrmAnalyticsService {
     const leadName = new Map<string, string>(leads.map((l: { id: string; name: string }) => [l.id, l.name] as [string, string]));
     // Bitimga bog'lanmagan qo'ng'iroq: telefon (oxirgi 9 raqam) bo'yicha kontakt — amoCRM «Объект: Контакт», nomi kontakt
     const tail9 = (p: string) => String(p || '').replace(/\D/g, '').slice(-9);
-    const loose = [...new Set(calls.filter((c) => !c.leadId).map((c) => tail9(c.phone)).filter((x) => x.length >= 7))];
+    const loose = [...new Set((calls as { leadId: string | null; phone: string }[]).filter((c) => !c.leadId).map((c) => tail9(c.phone)).filter((x) => x.length >= 7))];
+    // faqat foydalanuvchi ko'ra oladigan kontaktlar (amoCRM «Права доступа» → Контакты: просмотр)
+    const ownCt = loose.length ? await this.rights.ownersById(params.me, 'contacts', 'view') : null;
     const callContacts = loose.length
-      ? await this.prisma.contact.findMany({ where: { OR: loose.map((d) => ({ phoneDigits: { contains: d } })) }, select: { id: true, name: true, phoneDigits: true }, take: 500 })
+      ? await this.prisma.contact.findMany({
+        where: { OR: loose.slice(0, 200).map((d) => ({ phoneDigits: { contains: d } })), ...(ownCt ? { assigneeKey: { in: ownCt.length ? ownCt : ['__none__'] } } : {}) },
+        select: { id: true, name: true, phoneDigits: true }, take: 500,
+      })
       : [];
     const contactByTail = new Map<string, { id: string; name: string }>();
     for (const d of loose) { const c = callContacts.find((x) => (x.phoneDigits || '').includes(d)); if (c) contactByTail.set(d, { id: c.id, name: c.name }); }
@@ -620,17 +634,22 @@ export class CrmAnalyticsService {
     const [ownC, ownCo, ownT, nameById] = await Promise.all([
       this.rights.ownersById(userId, 'contacts', 'view'),
       this.rights.ownersById(userId, 'companies', 'view'),
-      this.rights.ownersById(userId, 'tasks', 'view'),
+      // amoCRM: vazifalarda «просмотр» huquqi yo'q — ko'rinish bitimlar huquqi bo'yicha (vazifalar ro'yxati kabi)
+      this.rights.ownersById(userId, 'leads', 'view'),
       this.userNames(),
     ]);
-    const only = (field: string, own: string[] | null) => (own ? { [field]: { in: own.length ? own : ['__none__'] } } : {});
     const userIds = String(params.userIds || '').split(',').map((x) => x.trim()).filter(Boolean);
-    const pick = (field: string) => (userIds.length ? { [field]: { in: userIds } } : {});
+    // huquq (own) va filtr (userIds) KESISHMASI — filtr huquqni kengaytira olmaydi
+    const scope = (field: string, own: string[] | null) => {
+      if (!own && !userIds.length) return {};
+      const ids = own ? (userIds.length ? userIds.filter((x) => own.includes(x)) : own) : userIds;
+      return { [field]: { in: ids.length ? ids : ['__none__'] } };
+    };
     const created = this.range('createdAt', params);
     const [contacts, companies, tasks] = await Promise.all([
-      this.prisma.contact.groupBy({ by: ['assigneeKey'], where: { ...created, ...only('assigneeKey', ownC), ...pick('assigneeKey') }, _count: { _all: true } }),
-      this.prisma.company.groupBy({ by: ['assigneeKey'], where: { ...created, ...only('assigneeKey', ownCo), ...pick('assigneeKey') }, _count: { _all: true } }),
-      this.prisma.leadTask.groupBy({ by: ['type', 'assigneeId'], where: { ...created, ...only('assigneeId', ownT), ...pick('assigneeId') }, _count: { _all: true } }),
+      this.prisma.contact.groupBy({ by: ['assigneeKey'], where: { ...created, ...scope('assigneeKey', ownC) }, _count: { _all: true } }),
+      this.prisma.company.groupBy({ by: ['assigneeKey'], where: { ...created, ...scope('assigneeKey', ownCo) }, _count: { _all: true } }),
+      this.prisma.leadTask.groupBy({ by: ['type', 'assigneeId'], where: { ...created, ...scope('assigneeId', ownT) }, _count: { _all: true } }),
     ]);
     const nm = (id: string | null) => (id ? nameById.get(id) || id : 'Biriktirilmagan');
     const tally = (rows: { key: string | null; n: number }[]) => {
@@ -677,7 +696,8 @@ export class CrmAnalyticsService {
     ]);
     // amoCRM «Отчет по сотрудникам»: «Сделок в работе» / «Задач в работе» — hozir ochiq bitim va bajarilmagan vazifalar (davrdan qat'i nazar)
     const [{ rows: allLeads }, tasksInWork] = await Promise.all([
-      this.filteredLeads(params, userId, true),
+      // «Сделок в работе»: barcha bitimlar emas, faqat kerakli 3 ustun (katta bazada xotira tejaladi)
+      this.filteredLeads(params, userId, true, Prisma.sql`l."assigneeId", l.stage, l.value`),
       this.prisma.leadTask.groupBy({ by: ['assigneeId'], where: { done: false, ...inOwn('assigneeId') }, _count: { _all: true } }),
     ]);
     const kindByKey = new Map(stages.map((s) => [s.key, s.kind]));
@@ -705,7 +725,7 @@ export class CrmAnalyticsService {
     }
     for (const t of tasksInWork) ensure(t.assigneeId || '—').tasksInWork += t._count._all;
     // amoCRM ro'yxatida barcha (ko'ra oladigan) faol xodimlar bo'ladi, faoliyati bo'lmasa ham
-    for (const id of nameById.keys()) if (!own || own.includes(id)) ensure(id);
+    for (const id of await this.activeUserIds()) if (!own || own.includes(id)) ensure(id);
 
     return [...rows.entries()]
       .map(([id, v]) => ({

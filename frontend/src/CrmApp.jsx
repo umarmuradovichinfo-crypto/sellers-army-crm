@@ -57,8 +57,12 @@ function Redir({ to }) {
   const p = useParams()
   const { search, hash } = useLocation()
   const path = to.replace(/:(\w+|\*)/g, (_, k) => p[k] ?? '').replace(/\/+$/, '') || '/'
-  const qs = search ? (path.includes('?') ? '&' + search.slice(1) : search) : ''
-  return <Navigate to={path + qs + hash} replace />
+  // yo'naltirish so'rovi + foydalanuvchi so'rovi birlashtiriladi; bir xil kalitda foydalanuvchiniki ustun (view=… ikki marta bo'lmaydi)
+  const [base, fixedQs = ''] = path.split('?')
+  const merged = new URLSearchParams(fixedQs)
+  new URLSearchParams(search).forEach((v, k) => merged.set(k, v))
+  const qs = merged.toString()
+  return <Navigate to={base + (qs ? `?${qs}` : '') + hash} replace />
 }
 
 // Obuna tugagan/tugayotgan (7 kun qolgan) bo'lsa tepada ogohlantirish
