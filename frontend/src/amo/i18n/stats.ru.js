@@ -118,6 +118,7 @@ addRu({
   'Sotuv prognozi': 'Прогноз продаж',
   'Hozir faol bitimlar:': 'Сейчас активных сделок:',
   'Jami sotuvlar': 'Всего продаж',
+  "Hammasini ko'rsatish": 'Показать все',
   'demo§Birlamchi aloqa': 'Первичный контакт',
   'demo§Muzokaralar': 'Переговоры',
   'demo§Qaror qabul qilinmoqda': 'Принимают решение',

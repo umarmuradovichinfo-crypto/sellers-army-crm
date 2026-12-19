@@ -217,7 +217,7 @@ function SalesPipeline({ filter, params }) {
 
 /* ── Umumiy hisobot ── */
 function LineChart({ buckets, labelFmt }) {
-  const W = 1200, H = 380, L = 56, R = 18, T = 16, B = 26
+  const W = 1200, H = 380, L = 70, R = 18, T = 16, B = 30
   const n = Math.max(1, buckets.length)
   const max = Math.max(1, ...buckets.map((b) => Math.max(b.created, b.won)))
   const x = (i) => L + (n === 1 ? (W - L - R) / 2 : (i * (W - L - R)) / (n - 1))
@@ -257,16 +257,16 @@ function LineChart({ buckets, labelFmt }) {
 
 function Donut({ items, total }) {
   const t = useT()
-  const R = 112, C = 2 * Math.PI * R
+  const R = 140, C = 2 * Math.PI * R
   let acc = 0
   const sum = items.reduce((a, x) => a + x.count, 0) || 1
   return (
     <div className="ac-stats-donut">
-      <svg viewBox="0 0 260 260">
-        <circle cx="130" cy="130" r={R} fill="none" stroke="var(--palette-border-primary)" strokeWidth="6" />
+      <svg viewBox="0 0 300 300">
+        <circle cx="150" cy="150" r={R} fill="none" stroke="var(--palette-border-primary)" strokeWidth="9" />
         {items.map((it, i) => {
           const len = (it.count / sum) * C
-          const el = <circle key={it.key} cx="130" cy="130" r={R} fill="none" stroke={it.color} strokeWidth="6" strokeDasharray={`${Math.max(0, len - 3)} ${C}`} strokeDashoffset={-acc} />
+          const el = <circle key={it.key} cx="150" cy="150" r={R} fill="none" stroke={it.color} strokeWidth="9" strokeDasharray={`${Math.max(0, len - 3)} ${C}`} strokeDashoffset={-acc} />
           acc += len
           return el
         })}
@@ -280,9 +280,37 @@ function Donut({ items, total }) {
   )
 }
 
-function Consolidated({ filter, params }) {
+// amoCRM «Сводный отчет»: ustunda eng katta 6 qator, qolganlari «Показать все» qatorida (bosilsa hammasi ochiladi)
+function ShareList({ items, total }) {
   const t = useT()
   const plural = usePlural()
+  const [all, setAll] = useState(false)
+  const pct = (v) => `${Math.round((v / (total || 1)) * 100)}%`
+  const LIMIT = 6
+  const shown = all || items.length <= LIMIT + 1 ? items : items.slice(0, LIMIT)
+  const rest = items.slice(LIMIT)
+  const restCount = rest.reduce((a, x) => a + x.count, 0)
+  const restSum = rest.reduce((a, x) => a + x.sum, 0)
+  return (
+    <>
+      {shown.map((r) => (
+        <div className="ac-stats-sum__row" key={r.key}>
+          <div className="ac-stats-sum__pct">{pct(r.count)}</div>
+          <div className="ac-stats-sum__txt" style={{ '--c': r.color }}><div>{r.name}</div><div>{plural(r.count, 'bitim')}, {money(r.sum)}</div></div>
+        </div>
+      ))}
+      {shown.length < items.length && (
+        <div className="ac-stats-sum__row">
+          <div className="ac-stats-sum__pct">{pct(restCount)}</div>
+          <div className="ac-stats-sum__txt" style={{ '--c': rest[0]?.color }}><div><a className="ac-stats-sum__all" onClick={() => setAll(true)}>{t("Hammasini ko'rsatish")}</a></div><div>{plural(restCount, 'bitim')}, {money(restSum)}</div></div>
+        </div>
+      )}
+    </>
+  )
+}
+
+function Consolidated({ filter, params }) {
+  const t = useT()
   const [gran, setGran] = useState('week')
   const range = useMemo(() => {
     if (filter.preset === 'range' || filter.preset === 'today' || filter.preset === 'yesterday' || filter.preset === 'week' || filter.preset === 'month') {
@@ -314,11 +342,11 @@ function Consolidated({ filter, params }) {
   const total = funnel.reduce((a, f) => ({ count: a.count + f.count, sum: a.sum + f.sum }), { count: 0, sum: 0 })
   const rows = byUsers(Array.isArray(emp.data) ? emp.data : [], filter).filter((r) => r.leads > 0).sort((a, b) => b.leads - a.leads)
   const rowTotal = rows.reduce((a, r) => a + r.leads, 0) || 1
-  const pct = (v, tot) => `${Math.round((v / (tot || 1)) * 100)}%`
   return (
     <div className="ac-stats-body">
       <div className="ac-stats-box">
-        <div className="ac-stats-box__title">{t('Bitimlar')}</div>
+        {/* amoCRM: sarlavha chapda, davr tablari o'sha qatorda o'rtada */}
+        <div className="ac-stats-box__title ac-stats-box__title--abs">{t('Bitimlar')}</div>
         <Tabs center value={gran} onChange={setGran} options={[['day', 'Kunlar bo\'yicha'], ['week', 'Haftalar bo\'yicha'], ['month', 'Oylar bo\'yicha']]} />
         <div className="ac-stats-chart">{tl.data ? (buckets.length ? <LineChart buckets={buckets} labelFmt={labelFmt} /> : <div className="ac-stats-empty">{t("Ma'lumot yo'q")}</div>) : <Spin />}</div>
       </div>
@@ -328,22 +356,12 @@ function Consolidated({ filter, params }) {
           <div className="ac-stats-sum">
             <div>
               <div className="ac-stats-sum__cap">{t('Sotuv bosqichlari')}</div>
-              {funnel.map((f) => (
-                <div className="ac-stats-sum__row" key={f.key}>
-                  <div className="ac-stats-sum__pct">{pct(f.count, total.count)}</div>
-                  <div className="ac-stats-sum__txt" style={{ '--c': f.color }}><div>{f.name}</div><div>{plural(f.count, 'bitim')}, {money(f.sum)}</div></div>
-                </div>
-              ))}
+              <ShareList items={[...funnel].sort((a, b) => b.count - a.count)} total={total.count} />
             </div>
             <Donut items={funnel} total={total} />
             <div>
               <div className="ac-stats-sum__cap">{t('Menejer bo\'yicha bitimlar')}</div>
-              {rows.map((r, i) => (
-                <div className="ac-stats-sum__row" key={r.id}>
-                  <div className="ac-stats-sum__pct">{pct(r.leads, rowTotal)}</div>
-                  <div className="ac-stats-sum__txt" style={{ '--c': SERIES[i % SERIES.length] }}><div>{r.name}</div><div>{plural(r.leads, 'bitim')}, {money(r.leadSum)}</div></div>
-                </div>
-              ))}
+              <ShareList items={rows.map((r, i) => ({ key: r.id, name: r.name, count: r.leads, sum: r.leadSum, color: SERIES[i % SERIES.length] }))} total={rowTotal} />
             </div>
           </div>
         )}

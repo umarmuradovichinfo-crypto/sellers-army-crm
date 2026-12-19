@@ -110,23 +110,23 @@
 
 /* ── Umumiy hisobot ── */
 .ac-stats-chart svg { width: 100%; height: auto; display: block; }
-.ac-stats-chart text { fill: var(--ac-stats-mut); font: 10px var(--font-main); }
+.ac-stats-chart text { fill: var(--ac-stats-mut); font: 15px var(--font-main); } /* SVG ~0.75 masshtabda → ~12px (amoCRM) */
 .ac-stats-chart .ac-gridline { stroke: var(--palette-border-primary); stroke-width: 1; }
 .ac-stats-chart .ln { fill: none; stroke-width: 2; }
 .ac-stats-chart circle { stroke: var(--palette-background-primary); stroke-width: 2; cursor: default; }
 .ac-stats-chart circle:hover { r: 6; }
-.ac-stats-sum { display: grid; grid-template-columns: 1fr 320px 1fr; gap: 20px; padding: 10px 60px 14px; }
+.ac-stats-sum { display: grid; grid-template-columns: minmax(0, 1fr) 320px minmax(0, 1fr); gap: 20px; padding: 10px 4px 14px; }
 .ac-stats-sum__cap { font: 700 10px var(--font-caption); letter-spacing: 0.5px; text-transform: uppercase; color: var(--palette-text-secondary-dark); margin-bottom: 16px; }
 .ac-stats-sum__row { display: flex; align-items: center; gap: 10px; height: 47px; }
-.ac-stats-sum__pct { width: 72px; text-align: right; font: 300 26px var(--font-main); color: var(--palette-text-primary); flex: none; }
+.ac-stats-sum__pct { width: 64px; text-align: right; font: 300 26px var(--font-main); color: var(--palette-text-primary); flex: none; }
 .ac-stats-sum__txt { border-left: 2px solid var(--c, var(--ac-stats-c1)); padding-left: 10px; font-size: 13px; line-height: 17px; min-width: 0; }
 .ac-stats-sum__txt div:first-child { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ac-stats-sum__txt div:last-child { color: var(--palette-text-secondary-dark); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.ac-stats-donut { position: relative; align-self: center; width: 260px; height: 260px; margin: 0 auto; }
+.ac-stats-donut { position: relative; align-self: start; width: 300px; height: 300px; margin: 0 auto; }
 .ac-stats-donut svg { width: 100%; height: 100%; transform: rotate(-90deg); }
 .ac-stats-donut__mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .ac-stats-donut__mid small { font-size: 11px; color: var(--ac-stats-mut); }
-.ac-stats-donut__mid b { font: 300 58px/64px var(--font-main); color: var(--palette-text-primary); }
+.ac-stats-donut__mid b { font: 300 70px/76px var(--font-main); color: var(--palette-text-primary); }
 .ac-stats-donut__mid span { font-size: 13px; color: var(--palette-text-secondary-dark); }
 
 /* ── Xodimlar jadvali ── */
@@ -278,3 +278,6 @@
 
 /* «Средняя длительность»: kam ma'lumotda namunaviy voronka xira, ustida parda (amoCRM) */
 .ac-flow__empty { position: relative; flex: 1; min-width: 0; border: 0; padding: 0; background: none; }
+
+.ac-stats-box__title--abs { position: absolute; left: 12px; top: 20px; margin: 0; }
+.ac-stats-sum__txt .ac-stats-sum__all { color: var(--palette-text-primary); text-decoration: underline; cursor: pointer; }
