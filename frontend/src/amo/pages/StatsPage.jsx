@@ -493,7 +493,7 @@ function StatsInner({ section, cfg }) {
         {section === 'by_activities' && <ByActivities filter={filter} params={params} />}
         {section === 'events' && <StatsEvents members={members} />}
         {section === 'calls' && <StatsCalls filter={filter} params={params} />}
-        {section === 'goals' && <StatsGoals filter={filter} members={members} settingsOpen={gsOpen} onCloseSettings={() => setGsOpen(false)} />}
+        {section === 'goals' && <StatsGoals filter={filter} members={members} groups={mem.data?.groups || []} settingsOpen={gsOpen} onCloseSettings={() => setGsOpen(false)} />}
       </div>
     </>
   )

@@ -172,6 +172,7 @@
 .ac-stats-goals__area { flex: 1; position: relative; min-width: 0; margin-right: 150px; }
 .ac-stats-goals__row { display: flex; align-items: center; min-height: 47px; }
 .ac-stats-goals__row.total { min-height: 34px; }
+.ac-stats-goals__group { display: flex; align-items: center; min-height: 47px; font: 700 18px var(--font-main); color: var(--palette-text-primary); } /* amoCRM: guruh (otdel) sarlavhasi */
 .ac-stats-goals__cell { position: relative; flex: 1; height: 14px; margin-right: 150px; border-left: 1px dashed var(--palette-border-default); border-right: 1px dashed var(--palette-border-default); }
 .ac-stats-goals__none { position: absolute; left: 6px; top: -4px; z-index: 2; font-size: 13px; color: var(--palette-text-secondary-dark); }
 .ac-stats-goals__hatch { position: absolute; left: 90px; right: 0; top: 0; bottom: 0; background: repeating-linear-gradient(135deg, var(--palette-border-primary) 0 4px, transparent 4px 8px); }

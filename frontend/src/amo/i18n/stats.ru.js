@@ -99,7 +99,6 @@ addRu({
   'Maqsad': 'Цель',
   'Maqsadlar sozlamalari': 'Настройки целей',
   'oy': 'месяц',
-  'stats§kun': 'дня',
   'stats§dan': 'из',
   'Saqlash': 'Сохранить',
   'Bekor qilish': 'Отмена',

@@ -259,8 +259,9 @@ function GoalsModal({ rows, metric, period, onClose, onSaved }) {
   )
 }
 
-export function StatsGoals({ filter, members, settingsOpen, onCloseSettings }) {
+export function StatsGoals({ filter, members, groups = [], settingsOpen, onCloseSettings }) {
   const t = useT()
+  const plural = usePlural()
   const [mode, setMode] = useState('sum')
   const metric = mode === 'sum' ? 'revenue' : 'count'
   const period = localMonth()
@@ -273,7 +274,15 @@ export function StatsGoals({ filter, members, settingsOpen, onCloseSettings }) {
   const fmt = (v) => (mode === 'sum' ? money(v) : num(v))
   const now = new Date()
   const days = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate()
+  // amoCRM: «19 дней из 31» — o'tgan to'liq kunlar (bugun hisobga kirmaydi)
+  const passed = now.getDate() - 1
   const frac = now.getDate() / days
+  // amoCRM: xodimlar guruh (otdel) sarlavhalari ostida; guruhsizlar — guruhlardan oldin
+  const userRows = rows.slice(1)
+  const sections = [
+    { key: '_none', name: '', items: userRows.filter((r) => !groups.some((g) => g.id === mem.find((m) => m.id === r.userId)?.groupId)) },
+    ...groups.map((g) => ({ key: g.id, name: g.name, items: userRows.filter((r) => mem.find((m) => m.id === r.userId)?.groupId === g.id) })),
+  ].filter((x) => x.items.length)
   const d2 = (n) => String(n).padStart(2, '0')
   return (
     <div className="ac-stats-body">
@@ -287,11 +296,16 @@ export function StatsGoals({ filter, members, settingsOpen, onCloseSettings }) {
         <div style={{ position: 'absolute', top: 0, bottom: 0, left: 173, right: 150, pointerEvents: 'none' }}>
           <div className="ac-stats-goals__today" style={{ left: `${frac * 100}%` }} />
           <div className="ac-stats-goals__todaylab" style={{ left: `${frac * 100}%`, right: 'auto', transform: 'translateX(-100%)', marginLeft: -8 }}>
-            {d2(now.getDate())}.{d2(now.getMonth() + 1)}.{now.getFullYear()}<br />{now.getDate()} {t('stats§kun')} {t('stats§dan')} {days}
+            {d2(now.getDate())}.{d2(now.getMonth() + 1)}.{now.getFullYear()}<br />{plural(passed, 'kun')} {t('stats§dan')} {days}
           </div>
           <div className="ac-stats-goals__goallab" style={{ left: '100%', marginLeft: 12, top: 4 }}>{t('Maqsad')}</div>
         </div>
-        {rows.map((r, i) => {
+        {[{ key: '_total', name: '', items: [rows[0]] }, ...sections].flatMap((sec) => [
+          sec.name ? <div className="ac-stats-goals__group" key={`g:${sec.key}`}>{sec.name}</div> : null,
+          ...sec.items.map((r) => ({ r, i: r === rows[0] ? 0 : 1 })),
+        ]).map((x) => {
+          if (!x || React.isValidElement(x)) return x
+          const { r, i } = x
           const g = r.goal
           return (
             <div className={`ac-stats-goals__row ${i === 0 ? 'total' : ''}`} key={r.key}>
