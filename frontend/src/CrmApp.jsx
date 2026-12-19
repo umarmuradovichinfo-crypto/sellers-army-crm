@@ -157,6 +157,10 @@ function CrmShell() {
           <Route path="/contacts/detail/:id" element={<Redir to="/contacts/:id" />} />
           <Route path="/contacts/add" element={<Redir to="/contacts/new" />} />
           <Route path="/contacts/list" element={<Redir to="/contacts" />} />
+          <Route path="/contacts/list/contacts" element={<Redir to="/contacts" />} />
+          <Route path="/contacts/list/companies" element={<Redir to="/companies" />} />
+          <Route path="/contacts/list/all" element={<Redir to="/contacts" />} />
+          <Route path="/companies/list/companies" element={<Redir to="/companies" />} />
           <Route path="/companies/detail/:id" element={<Redir to="/companies/:id" />} />
           <Route path="/companies/add" element={<Redir to="/companies/new" />} />
           <Route path="/companies/list" element={<Redir to="/companies" />} />

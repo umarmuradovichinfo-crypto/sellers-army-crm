@@ -7,7 +7,7 @@ import { LeaderService } from '../common/leader.service';
 // Idempotent: kontakt (asosiy yoki qo'shimcha) allaqachon bo'lsa hech narsa qilmaydi.
 export async function ensureLeadContact(
   prisma: PrismaService,
-  lead: { id: string; name: string; phone?: string | null; email?: string | null; companyId?: string | null; contactId?: string | null; createdById?: string | null },
+  lead: { id: string; name: string; phone?: string | null; email?: string | null; companyId?: string | null; contactId?: string | null; createdById?: string | null; assigneeId?: string | null },
 ): Promise<string | null> {
   if (lead.contactId) return lead.contactId;
   const phone = lead.phone?.trim() || null;
@@ -15,7 +15,11 @@ export async function ensureLeadContact(
   if (!phone && !email) return null;
   if (await prisma.leadContact.findFirst({ where: { leadId: lead.id }, select: { leadId: true } })) return null;
   const contact = await prisma.contact.create({
-    data: { name: (lead.name || phone || email || '').slice(0, 200), phone, email, companyId: lead.companyId || null, createdById: lead.createdById || null },
+    data: {
+      name: (lead.name || phone || email || '').slice(0, 200), phone, email, companyId: lead.companyId || null, createdById: lead.createdById || null,
+      // amoCRM: kontakt mas'uli — bitim mas'uli
+      customJson: JSON.stringify(lead.assigneeId ? { _assigneeId: lead.assigneeId } : {}),
+    },
   });
   // poyga: boshqa so'rov ulgurib bog'lagan bo'lsa — o'zimiznikini qo'ymaymiz
   const r = await prisma.lead.updateMany({ where: { id: lead.id, contactId: null }, data: { contactId: contact.id } });
@@ -40,7 +44,7 @@ export class LeadContactBackfill implements OnModuleInit {
     for (;;) {
       const leads = await this.prisma.lead.findMany({
         where: { contactId: null, OR: [{ phone: { not: null } }, { email: { not: null } }] },
-        select: { id: true, name: true, phone: true, email: true, companyId: true, contactId: true, createdById: true },
+        select: { id: true, name: true, phone: true, email: true, companyId: true, contactId: true, createdById: true, assigneeId: true },
         orderBy: { id: 'asc' }, take: 200, ...(cursor ? { cursor: { id: cursor }, skip: 1 } : {}),
       });
       if (!leads.length) break;
