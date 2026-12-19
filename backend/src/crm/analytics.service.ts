@@ -499,6 +499,14 @@ export class CrmAnalyticsService {
       userIds.length ? this.prisma.user.findMany({ where: { id: { in: userIds } }, select: { id: true, name: true } }) : [],
     ]);
     const leadName = new Map<string, string>(leads.map((l: { id: string; name: string }) => [l.id, l.name] as [string, string]));
+    // Bitimga bog'lanmagan qo'ng'iroq: telefon (oxirgi 9 raqam) bo'yicha kontakt — amoCRM «Объект: Контакт», nomi kontakt
+    const tail9 = (p: string) => String(p || '').replace(/\D/g, '').slice(-9);
+    const loose = [...new Set(calls.filter((c) => !c.leadId).map((c) => tail9(c.phone)).filter((x) => x.length >= 7))];
+    const callContacts = loose.length
+      ? await this.prisma.contact.findMany({ where: { OR: loose.map((d) => ({ phoneDigits: { contains: d } })) }, select: { id: true, name: true, phoneDigits: true }, take: 500 })
+      : [];
+    const contactByTail = new Map<string, { id: string; name: string }>();
+    for (const d of loose) { const c = callContacts.find((x) => (x.phoneDigits || '').includes(d)); if (c) contactByTail.set(d, { id: c.id, name: c.name }); }
     const userName = new Map<string, string>(people.map((u: { id: string; name: string }) => [u.id, u.name] as [string, string]));
     const mmss = (sec: number) => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(sec % 60).padStart(2, '0')}`;
 
@@ -521,7 +529,8 @@ export class CrmAnalyticsService {
       ...calls.map((c) => {
         const who = c.userId ? userName.get(c.userId) || '' : '';
         return {
-          id: `call:${c.id}`, type: c.direction === 'in' ? 'call_in' : 'call_out', entity: 'lead', leadId: c.leadId, createdAt: c.startedAt,
+          id: `call:${c.id}`, type: c.direction === 'in' ? 'call_in' : 'call_out', entity: c.leadId ? 'lead' : contactByTail.get(tail9(c.phone)) ? 'contact' : 'call', leadId: c.leadId, createdAt: c.startedAt,
+          ...(c.leadId ? {} : { contactId: contactByTail.get(tail9(c.phone))?.id, contactName: contactByTail.get(tail9(c.phone))?.name, phone: c.phone }),
           actorName: who || 'OnlinePBX',
           // amoCRM: «00:31 998909656655 к CLOSER | DIYORBEK»
           text: `${mmss(c.durationSec || 0)} ${c.phone}${who ? ` ${c.direction === 'in' ? '→' : '←'} ${who}` : ''}`,

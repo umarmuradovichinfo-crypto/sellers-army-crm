@@ -126,7 +126,7 @@ export function StatsEvents({ members }) {
     const all = data?.items || []
     const s = q.trim().toLowerCase()
     if (!s) return all
-    return all.filter((e) => `${e.actorName} ${e.leadName || ''} ${e.text}`.toLowerCase().includes(s))
+    return all.filter((e) => `${e.actorName} ${e.leadName || e.contactName || e.phone || ''} ${e.text}`.toLowerCase().includes(s))
   }, [data, q])
   const preset = EV_PRESETS.find(([k]) => k === filter.preset)
   return (
@@ -143,13 +143,18 @@ export function StatsEvents({ members }) {
             </tr></thead>
             <tbody>
               {items.map((e) => {
-                const [obj, label] = EV[e.type] || ['Bitim', e.type]
+                const [obj0, label] = EV[e.type] || ['Bitim', e.type]
+                // bitimga bog'lanmagan qo'ng'iroq: telefon bo'yicha topilgan kontakt yoki faqat raqam
+                const obj = e.entity === 'contact' ? 'Kontakt' : e.entity === 'call' ? "Qo'ng'iroq" : obj0
+                const open = e.leadId ? () => navigate(`/leads/${e.leadId}`) : e.contactId ? () => navigate(`/contacts/${e.contactId}`) : null
+                const name = e.leadId ? e.leadName : e.contactId ? e.contactName : e.phone
                 return (
                   <tr key={e.id}>
                     <td>{feedDate(e.createdAt, t)}</td>
                     <td>{e.actorName || '—'}</td>
-                    <td className="obj">{t(obj)}</td>
-                    <td>{e.leadId ? <a className="ac-stats-ev__lead" onClick={() => navigate(`/leads/${e.leadId}`)}>{e.leadName || '—'}</a> : '—'}</td>
+                    {/* amoCRM: «Объект» — havola (ko'k), «Название» — oddiy matn */}
+                    <td className="obj">{open ? <a className="ac-stats-ev__lead" onClick={open}>{t(obj)}</a> : t(obj)}</td>
+                    <td>{name || '—'}</td>
                     <td>{t(label)}{e.fieldLabel ? <span className="ac-muted"> «{t(e.fieldLabel)}»</span> : null}</td>
                     <td title={e.from || ''}>{e.fieldLabel ? (e.from || '—') : ''}</td>
                     <td title={e.text}>
