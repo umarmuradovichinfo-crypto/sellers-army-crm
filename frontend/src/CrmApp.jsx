@@ -166,6 +166,14 @@ function CrmShell() {
           <Route path="/companies/add" element={<Redir to="/companies/new" />} />
           <Route path="/companies/list" element={<Redir to="/companies" />} />
           <Route path="/catalogs/products" element={<Redir to="/products" />} />
+          {/* amoCRM manzillari (avval 404) */}
+          <Route path="/catalogs" element={<Redir to="/products" />} />
+          <Route path="/catalogs/*" element={<Redir to="/products" />} />
+          <Route path="/leads/list/pipeline/*" element={<Redir to="/leads/list" />} />
+          <Route path="/settings/ai" element={<Redir to="/bots" />} />
+          <Route path="/mail/*" element={<Redir to="/inbox" />} />
+          <Route path="/chats" element={<Redir to="/inbox" />} />
+          <Route path="/customers/*" element={<Redir to="/leads/pipeline" />} />
           <Route path="/stats/by_activities" element={<Redir to="/stats/activities" />} />
           <Route path="/events/list" element={<Redir to="/events" />} />
           <Route path="/settings/pipeline/leads/:pipelineId" element={<Redir to="/settings/pipelines/:pipelineId" />} />

@@ -54,7 +54,7 @@ async function visit(lang, viewport) {
   page.on('response', (r) => { if (r.url().includes('/api/') && r.status() >= 500 && !(r.status() === 503 && r.url().includes('/crm/dono/'))) errors.push(`${tag} ${route} API ${r.status()}: ${r.url().replace(/^.*\/api\/v1/, '')}`) })
   // Eski manzillar yangisiga yo'naltirilishi, query saqlanishi va noma'lum manzil 404 berishi
   const REDIRECTS = [['/todo/line', '/tasks/line'], ['/imbox', '/inbox'], ['/amo-market?foo=1', '/integrations?foo=1'], ['/contacts/list', '/contacts?view=all'], ['/contacts/list/contacts?skip_filter=Y', '/contacts?skip_filter=Y'], ['/calls', '/pbx/calls'], ['/settings/pbx/incoming', '/pbx/ats/incoming'], ['/settings/pbx/callback', '/pbx/services/callback'],
-    ['/catalogs/products', '/products'], ['/events/list', '/events'], ['/stats/by_activities', '/stats/activities'], ['/agents-and-bots', '/bots'], ['/settings/pay/', '/settings/billing'], ['/settings/widgets/', '/integrations']]
+    ['/catalogs/products', '/products'], ['/events/list', '/events'], ['/stats/by_activities', '/stats/activities'], ['/agents-and-bots', '/bots'], ['/settings/pay/', '/settings/billing'], ['/settings/widgets/', '/integrations'], ['/catalogs/', '/products'], ['/settings/ai/', '/bots'], ['/leads/list/pipeline/1/', '/leads/list']]
   for (const [from, to] of REDIRECTS) {
     await page.goto(UI + from, { waitUntil: 'domcontentloaded' })
     await page.waitForTimeout(600)
