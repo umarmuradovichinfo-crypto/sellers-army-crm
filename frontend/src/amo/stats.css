@@ -251,7 +251,9 @@
   .ac-stats-goals__name { width: 92px; font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
   .ac-stats-goals__none { right: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   .ac-stats-goals__cell { margin-right: 12px; min-width: 0; }
+  .ac-stats-donut { width: min(300px, 100%); height: auto; aspect-ratio: 1; }
   .ac-stats-donut svg { max-width: 100%; height: auto; }
+  .ac-stats-donut__mid b { font-size: 48px; line-height: 54px; }
   .ac-stats-call__who small { font-size: 11px; }
   .ac-stats-call__in, .ac-stats-call__out { padding: 0 2px; font-size: 11px; min-width: 0; overflow: hidden; }
   .ac-stats-tabs { flex-wrap: wrap; max-width: 100%; }

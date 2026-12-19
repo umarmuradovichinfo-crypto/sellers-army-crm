@@ -361,7 +361,7 @@ function ChatsSection() {
           )}
           <div className="ac-set-row" style={{ marginTop: 12, alignItems: 'flex-start' }}>
             <div className="ac-set-row__label" style={{ width: 'auto', marginRight: 12, paddingTop: 8 }}>{t("E'tiborsiz qoldiriladigan iboralar")}</div>
-            <textarea className="ac-input" rows={2} style={{ width: 300 }} disabled={!canManage} placeholder={t("Har biri yangi qatordan: rahmat, ok, yaxshi")} value={(form?.ignorePhrases || []).join('\n')} onChange={(e) => setForm((f) => ({ ...f, ignorePhrases: e.target.value.split('\n') }))} />
+            <textarea className="ac-input" rows={2} style={{ width: 300, maxWidth: "100%" }} disabled={!canManage} placeholder={t("Har biri yangi qatordan: rahmat, ok, yaxshi")} value={(form?.ignorePhrases || []).join('\n')} onChange={(e) => setForm((f) => ({ ...f, ignorePhrases: e.target.value.split('\n') }))} />
           </div>
         </div>
 
