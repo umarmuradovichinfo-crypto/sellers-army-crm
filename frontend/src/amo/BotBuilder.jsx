@@ -565,7 +565,7 @@ export default function BotBuilder({ bot, canEdit, onClose }) {
 
           {/* «Запуск бота» */}
           <div className="ac-bb-start" style={{ left: START.x, top: START.y, width: START.w }}>
-            <Ico name="play" size={13} /> {t('Botni ishga tushirish')}
+            <Ico name="play" size={13} /> {t('botnode§Botni ishga tushirish')}
             <span className={`ac-bb-port ${startId ? 'on' : ''}`} data-port="start|next" onMouseDown={(e) => canEdit && drag(e, 'link', { from: 'start|next' })} />
           </div>
           {!steps.length && <div className="ac-bb-hint" style={{ left: START.x + START.w + 30, top: START.y - 4 }}>{t("Birinchi qadamni qo'shish uchun nuqtadan chiziqni bo'sh joyga torting")}</div>}

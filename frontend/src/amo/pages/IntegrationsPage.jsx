@@ -132,7 +132,7 @@ export default function IntegrationsPage() {
 
   return (
     <div className="ac-content">
-      <TopBar title={t('Integratsiyalar')} search={q} onSearch={setQ} searchPlaceholder="Qidiruv"
+      <TopBar title={t('Market')} search={q} onSearch={setQ} searchPlaceholder="Qidiruv"
         actions={canHooks && <button className="ac-btn ac-int-hooksbtn" onClick={() => setHooksOpen(true)}><span className="ac-btn__plus">+</span>WEB HOOKS{hooks.data?.webhooks?.length ? <span className="ac-int-hookscnt">{hooks.data.webhooks.length}</span> : null}</button>} />
       {hooksOpen && <WebhooksModal data={hooks.data} onClose={() => setHooksOpen(false)} onSaved={() => hooks.reload()} />}
       <div className="ac-int-tabs">

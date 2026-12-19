@@ -39,6 +39,7 @@ addRu({
   'Pauza': 'Пауза',
   'Taqsimlash': 'Распределение',
   'Botni ishga tushirish': 'Запустить бота',
+  'botnode§Botni ishga tushirish': 'Запуск бота', // amoCRM: muharrirdagi boshlang'ich tugun
   "Botni to'xtatish": 'Остановка бота',
   'Tugma': 'Кнопка',
   'Boshqa javob': 'Другой ответ',
