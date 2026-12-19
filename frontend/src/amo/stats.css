@@ -67,9 +67,9 @@
 
 /* ── Sotuv tahlili: bitimlar bloki ── */
 .ac-stats-deals { display: flex; align-items: stretch; padding: 14px 0 6px 0; }
-.ac-stats-deals__new { width: 340px; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--ac-stats-mut); opacity: 0.55; }
-.ac-stats-deals__new small { font: 700 10px var(--font-caption); letter-spacing: 0.5px; text-transform: uppercase; }
-.ac-stats-deals__new b { font: 300 52px/56px var(--font-main); }
+.ac-stats-deals__new { width: 340px; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--palette-text-primary); }
+.ac-stats-deals__new small { font: 700 12px var(--font-main); text-transform: uppercase; }
+.ac-stats-deals__new b { font: 400 60px/64px var(--font-main); }
 .ac-stats-deals__rows { width: 80px; flex: none; border-left: 1px solid var(--palette-border-primary); padding-left: 14px; display: flex; flex-direction: column; }
 .ac-stats-rowlab { font: 700 10px var(--font-caption); letter-spacing: 0.5px; text-transform: uppercase; color: var(--palette-text-secondary-dark); display: flex; align-items: center; }
 .ac-stats-deals__rows .r1 { height: 62px; margin-top: 15px; }
