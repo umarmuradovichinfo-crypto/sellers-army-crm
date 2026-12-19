@@ -55,9 +55,10 @@
 .ac-dash-evbtn:hover { background: rgba(23, 37, 50, 1); }
 
 .ac-dash-bar { display: flex; align-items: center; justify-content: center; margin: 46px auto 22px; max-width: 1310px; position: relative; }
-.ac-dash-toggler { display: flex; align-items: center; height: 34px; border: 1px solid rgba(255, 255, 255, .55); border-radius: 17px; background: rgba(12, 37, 61, .25); overflow: visible; }
+.ac-dash-togglers { display: flex; align-items: center; gap: 13px; }
+.ac-dash-toggler { display: flex; align-items: center; height: 36px; border: 1px solid rgba(255, 255, 255, .7); border-radius: 18px; background: transparent; overflow: visible; }
 .ac-dash-toggler > button, .ac-dash-toggler__wrap > button, .ac-dash-scope > button {
-  height: 32px; padding: 0 20px; border: 0; background: transparent; color: #fff; cursor: pointer;
+  height: 34px; padding: 0 20px; border: 0; background: transparent; color: #fff; cursor: pointer;
   font: 400 15px var(--font-main); display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; transition: background .15s;
 }
 .ac-dash-toggler > button:first-child { border-radius: 17px 0 0 17px; }
@@ -69,8 +70,8 @@
 .ac-dash-date { position: absolute; top: 40px; left: 0; z-index: 20; display: flex; flex-direction: column; gap: 6px; width: 200px; padding: 10px; border-radius: 8px; background: rgba(12, 37, 61, .97); box-shadow: 0 6px 18px rgba(0, 0, 0, .4); animation: ac-fadeIn .15s ease both; }
 
 .ac-dash-setup { position: absolute !important; right: 0; top: 0; }
-.ac-dash-setup__btn { height: 34px; padding: 0 16px; display: flex; align-items: center; gap: 8px; border: 1px solid rgba(255, 255, 255, .35); border-radius: 17px; background: rgba(12, 37, 61, .25); color: rgba(255, 255, 255, .75); font: 400 14px var(--font-main); cursor: pointer; }
-.ac-dash-setup__btn:hover { color: #fff; border-color: rgba(255, 255, 255, .6); }
+.ac-dash-setup__btn { height: 36px; padding: 0 20px; display: flex; align-items: center; gap: 6px; border: 1px solid rgba(255, 255, 255, .7); border-radius: 18px; background: transparent; color: #fff; font: 400 15px var(--font-main); cursor: pointer; transition: background .15s; }
+.ac-dash-setup__btn:hover { background: rgba(211, 222, 255, .1); }
 .ac-dash-bgpick { position: absolute; right: 0; top: 42px; z-index: 30; width: 250px; padding: 12px; border-radius: 10px; background: rgba(12, 37, 61, .97); box-shadow: 0 6px 18px rgba(0, 0, 0, .45); animation: ac-fadeIn .15s ease both; }
 .ac-dash-bgpick__cap { font: 700 12px var(--font-caption); letter-spacing: .36px; text-transform: uppercase; margin-bottom: 8px; }
 .ac-dash-bgpick__row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -111,6 +112,7 @@
 .ac-dash-chart__row { display: flex; align-items: center; gap: 0; font-size: 15px; color: #eee; white-space: nowrap; min-width: 0; }
 .ac-dash-status { display: inline-block; max-width: 170px; padding: 0 5px; border-radius: 2px; font: 13px/17px var(--font-main); color: #363b44; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ac-dash-chart__count { margin-left: 5px; font-weight: 700; }
+.ac-dash-chart__other { font-size: 14px; }
 .ac-dash-chart__sum { margin-left: 5px; font-size: 13px; color: rgba(238, 238, 238, .45); overflow: hidden; text-overflow: ellipsis; }
 .ac-dash-chart__delta { margin-left: auto; padding-left: 8px; font-size: 15px; color: #00d669; }
 .ac-dash-chart__delta:not(.pos) { color: #00d669; }
@@ -167,6 +169,7 @@
   .ac-dash-evbtn { right: 12px; }
   .ac-dash-bar { flex-direction: column; gap: 10px; margin-top: 30px; }
   .ac-dash-setup { position: static !important; }
+  .ac-dash-togglers { flex-wrap: wrap; justify-content: center; gap: 8px; }
   .ac-dash-toggler { flex-wrap: wrap; height: auto; border-radius: 12px; }
   .ac-dash-grid { grid-template-columns: 1fr 1fr; grid-auto-rows: minmax(160px, auto); }
   .ac-dash-tile--big { grid-column: 1 / -1; grid-row: span 2; }

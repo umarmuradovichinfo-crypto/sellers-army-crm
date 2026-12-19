@@ -156,14 +156,18 @@ export default function DashboardPage() {
   const { user, can } = useAuth()
   // amoCRM: filtr holati manzilda (?sel=all&period=month&pipeline_id=…) — havola bilan ulashish, orqaga qaytish
   const [sp, setSp] = useSearchParams()
-  const [preset, setPreset] = useState(() => (['today', 'yesterday', 'week', 'month', 'range'].includes(sp.get('period')) ? sp.get('period') : 'month'))
+  // amoCRM manzilida «Сегодня» — period=day; eski havolalar (period=today) ham ishlaydi
+  const [preset, setPreset] = useState(() => {
+    const p = sp.get('period') === 'day' ? 'today' : sp.get('period')
+    return ['today', 'yesterday', 'week', 'month', 'range'].includes(p) ? p : 'month'
+  })
   const [custom, setCustom] = useState(() => ({ from: sp.get('from') || '', to: sp.get('to') || '' }))
   const [dateOpen, setDateOpen] = useState(false)
   const [scope, setScope] = useState(() => sp.get('sel') || 'all')
   const [pipelineId, setPipelineId] = useState(() => sp.get('pipeline_id') || '')
   useEffect(() => {
     const next = new URLSearchParams()
-    next.set('sel', scope); next.set('period', preset)
+    next.set('sel', scope); next.set('period', preset === 'today' ? 'day' : preset)
     if (preset === 'range') { if (custom.from) next.set('from', custom.from); if (custom.to) next.set('to', custom.to) }
     if (pipelineId) next.set('pipeline_id', pipelineId)
     if (next.toString() !== sp.toString()) setSp(next, { replace: true })
@@ -293,21 +297,25 @@ export default function DashboardPage() {
   const periodBtn = (k, label) => (
     <button key={k} className={preset === k ? 'on' : ''} onClick={() => { setPreset(k); setDateOpen(false) }}>{t(label)}</button>
   )
-  const stageRows = (list, total, withDelta) => (
-    <div className="ac-dash-chart">
-      {list.map((s) => (
-        <div className="ac-dash-chart__item" key={s.id}>
-          <div className="ac-dash-chart__row">
-            <span className="ac-dash-status" style={{ background: s.color || '#d5d8db' }}>{s.name}</span>
-            <span className="ac-dash-chart__count">{s.n}</span>
-            <span className="ac-dash-chart__sum">({money(s.sum)})</span>
-            {withDelta && <span className={`ac-dash-chart__delta ${s.d > 0 ? 'pos' : ''}`}>{s.d > 0 ? `+${s.d}` : s.d}</span>}
+  // amoCRM: eng katta 3 bosqich + «Другие» (qolganlar yig'indisi); birinchi qatorda son so'z bilan («85 сделок»)
+  const stageRows = (all, total, withDelta) => {
+    const list = all.length > 3 ? [...all.slice(0, 3), { id: '__other', other: true, n: all.slice(3).reduce((a, s) => a + s.n, 0), d: all.slice(3).reduce((a, s) => a + (s.d || 0), 0) }] : all
+    return (
+      <div className="ac-dash-chart">
+        {list.map((s, i) => (
+          <div className="ac-dash-chart__item" key={s.id}>
+            <div className="ac-dash-chart__row">
+              {s.other ? <span className="ac-dash-chart__other">{t('Boshqalar')}</span> : <span className="ac-dash-status" style={{ background: s.color || '#d5d8db' }}>{s.name}</span>}
+              <span className="ac-dash-chart__count">{i === 0 && !s.other ? plural(s.n, 'bitim') : s.n}</span>
+              {!s.other && <span className="ac-dash-chart__sum">({money(s.sum)})</span>}
+              {withDelta && <span className={`ac-dash-chart__delta ${s.d > 0 ? 'pos' : ''}`}>{s.d > 0 ? `+${s.d}` : s.d}</span>}
+            </div>
+            {!s.other && <div className="ac-dash-chart__track"><i style={{ width: `${total ? Math.max(s.n ? 1.5 : 0, (s.n / total) * 100) : 0}%` }} /></div>}
           </div>
-          <div className="ac-dash-chart__track"><i style={{ width: `${total ? Math.max(s.n ? 1.5 : 0, (s.n / total) * 100) : 0}%` }} /></div>
-        </div>
-      ))}
-    </div>
-  )
+        ))}
+      </div>
+    )
+  }
   const allRows = stages.map((s) => ({ id: s.id, name: s.name, color: s.color, n: s.leads.length, sum: sumOf(s.leads), d: fresh(s).length })).sort((a, b) => b.n - a.n)
   const monthRows = stages.map((s) => { const f = s.leads.filter((l) => inRange(l.createdAt, monthRange)); return { id: s.id, name: s.name, color: s.color, n: f.length, sum: sumOf(f) } }).filter((r) => r.n).sort((a, b) => b.n - a.n)
   const bgStyle = bg === 'custom' && bgImg ? { backgroundImage: `url(${bgImg})` } : undefined
@@ -318,8 +326,8 @@ export default function DashboardPage() {
     switch (w.type) {
       case 'total': return (<>
         <div className="ac-dash-tile__top">
-          <div><div className="ac-dash-big">{totalAll}</div><div className="ac-dash-sum">{money(sumOf(allLeads))}</div></div>
-          <div className="ac-dash-delta"><b>+{newLeads.length}</b><span>{t(periodWord)}</span></div>
+          <div><div className="ac-dash-big">{totalAll}</div>{sumOf(allLeads) > 0 && <div className="ac-dash-sum">{money(sumOf(allLeads))}</div>}</div>
+          <div className="ac-dash-delta"><b>{newLeads.length > 0 ? `+${newLeads.length}` : 0}</b><span>{t(periodWord)}</span></div>
         </div>
         <hr className="ac-dash-hr" />{stageRows(allRows, totalAll, true)}</>)
       case 'month': return (<><div className="ac-dash-tile__top"><div className="ac-dash-big">{monthNew.length}</div></div><hr className="ac-dash-hr" />{stageRows(monthRows, monthNew.length, false)}</>)
@@ -359,7 +367,7 @@ export default function DashboardPage() {
       </ul>
       <div className="ac-dash-sausages">
         <div className="ac-dash-new">
-          <b><small>+</small>{newLeads.length}</b>
+          <b>{newLeads.length > 0 && <small>+</small>}{newLeads.length}</b>
           <span>{t('YANGI')}</span>
           <div className="ac-dash-new__lost">{t("Yo'qotilganlar")}</div>
         </div>
@@ -452,6 +460,7 @@ export default function DashboardPage() {
         </div>
       ) : (
         <div className="ac-dash-bar">
+          <div className="ac-dash-togglers">
           <div className="ac-dash-toggler">
             {PERIODS.map(([k, l]) => periodBtn(k, l))}
             <span className="ac-dash-toggler__wrap" ref={dateRef}>
@@ -464,9 +473,11 @@ export default function DashboardPage() {
                 </div>
               )}
             </span>
-            <span className="ac-dash-toggler__sep" />
+          </div>
+          <div className="ac-dash-toggler">
             <button className={scope === 'all' ? 'on' : ''} onClick={() => setScope('all')}>{t('Hammasi')}</button>
             <ScopePicker scope={scope} setScope={setScope} members={memberData?.members || []} groups={memberData?.groups || []} />
+          </div>
           </div>
           <div className="ac-dash-setup">
             <button className="ac-dash-setup__btn" onClick={startEdit}><Ico name="gear" size={14} /> {t('Sozlash')}</button>
