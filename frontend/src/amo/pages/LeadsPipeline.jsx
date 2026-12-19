@@ -1,6 +1,7 @@
 // amoCRM "Сделки" — voronka ko'rinishi (/leads/pipeline/:pipelineId).
 // Tuzilma: yuqori panel → ustun sarlavhalari (sticky) → kartalar; drag paytida pastda yopish zonalari.
 import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { trSys } from '../activityText'
 import { useNavigate, useParams } from 'react-router-dom'
 import { crmService } from '../../services/crm.service'
 import { useAuth } from '../../context/AuthContext'
@@ -147,7 +148,7 @@ function UnsortedCard({ lead, fields = [], onAccept, onReject, onOpen, onPointer
       <Avatar src={lead.source || 'form'} />
       <div className="ac-card__body">
         <div className="ac-card__row">
-          <span className="ac-card__from" style={{ flex: 1 }}>{t('dan')}: {lead.source || lead.formName || t('Forma')}</span>
+          <span className="ac-card__from" style={{ flex: 1 }}>{t('dan')}: {trSys(lead.source, t) || lead.formName || t('Forma')}</span>
           <span className="ac-card__date">{cardDate(lead.createdAt, t)}</span>
         </div>
         <div className="ac-card__name" onPointerDown={stop} onClick={() => onOpen(lead)}>{lead.n}</div>

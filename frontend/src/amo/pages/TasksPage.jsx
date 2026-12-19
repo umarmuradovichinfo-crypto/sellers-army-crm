@@ -1,6 +1,7 @@
 // amoCRM "Задачи" — /tasks/line, /tasks/list, /tasks/calendar/{day,week,month}.
 // Yuqori panel → (line: ustunlar | list: jadval | calendar: kun/hafta/oy to'ri). Kartalar kunlar orasida drag-and-drop qilinadi.
 import React, { useMemo, useState } from 'react'
+import { trSys } from '../activityText'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { crmService } from '../../services/crm.service'
 import { useApi } from '../../lib/useApi'
@@ -113,7 +114,7 @@ function DeletedTasks({ onRestored }) {
         <div key={x.id} className="ac-todo-deleted__row">
           <span className="d">{x.dueDate ? `${dmy(x.dueDate)} ${hm(x.dueDate)}` : '—'}</span>
           <span className="ty">{t(typeLabel(x.type))}</span>
-          <span className="ti">{x.title}</span>
+          <span className="ti">{trSys(x.title, t)}</span>
           <a className="ld" onClick={() => x.leadExists && navigate(`/leads/${x.leadId}`)}>{x.leadName || '—'}</a>
           <span className="who">{x.assigneeName || ''}</span>
           <span className="del">{t("O'chirildi")}: {dmy(x.deletedAt)}</span>
@@ -182,7 +183,7 @@ function TaskCard({ task, dragging, onDragStart, onDragEnd, onComplete, onDelete
       </div>
       {!compact && task.assigneeName && <div className="ac-todo-card__sub">{task.assigneeName}</div>}
       <a className="ac-todo-card__lead" onClick={() => onOpen(task)}>{task.leadName || '—'}</a>
-      <div className="ac-todo-card__text">{task.title}</div>
+      <div className="ac-todo-card__text">{trSys(task.title, t)}</div>
       {task.done && task.result && <div className="ac-todo-card__sub">{task.result}</div>}
     </div>
   )
@@ -324,7 +325,7 @@ export default function TasksPage({ mode: modeProp, cal: calProp }) {
                 <td>{x.assigneeName || '—'}</td>
                 <td><a className="u" onClick={() => openLead(x)}>{x.leadName || '—'}</a></td>
                 <td>{t(typeLabel(x.type))}</td>
-                <td>{x.title}</td>
+                <td>{trSys(x.title, t)}</td>
               </tr>
             )
           })}

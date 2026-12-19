@@ -1,5 +1,6 @@
 // amoCRM "Рабочий стол" — /dashboard. Fon + voronka kartalari + vidjetlar to'ri + voqealar paneli.
 import { useSearchParams } from 'react-router-dom'
+import { trSys } from '../activityText'
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { DonoDashBox } from '../Dono'
 import { crmService } from '../../services/crm.service'
@@ -338,7 +339,7 @@ export default function DashboardPage() {
         </div>)
       case 'forecast': { const f = flowData?.forecast; return small(f ? f.d30.count : 0, <div className="ac-dash-cap">{money(f?.d30.sum || 0)} · {t('30 kun')}</div>) }
       case 'overdue': return small(overdue.length, <div className="ac-dash-cap">{t('Hammasi')}: {tasks.length}</div>)
-      case 'today_tasks': return small(todays.length, <><hr className="ac-dash-hr" /><div className="ac-dash-mini">{todays.slice(0, 3).map((x) => <div key={x.id} title={x.leadName || ''}>{x.title}</div>)}</div></>)
+      case 'today_tasks': return small(todays.length, <><hr className="ac-dash-hr" /><div className="ac-dash-mini">{todays.slice(0, 3).map((x) => <div key={x.id} title={x.leadName || ''}>{trSys(x.title, t)}</div>)}</div></>)
       case 'calls': return small(calls?.total || 0, <div className="ac-dash-cap">{t('Kiruvchi')} {calls?.inbound || 0} · {t('Chiquvchi')} {calls?.outbound || 0}</div>)
       case 'missed': return small(calls?.missed || 0, <div className="ac-dash-cap">{t("O'rtacha davomiylik")} {Math.floor((calls?.avgDuration || 0) / 60)}:{pad((calls?.avgDuration || 0) % 60)}</div>)
       case 'processed': return small(chatSt?.processed || 0, <div className="ac-dash-cap">{t(periodWord)}</div>)

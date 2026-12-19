@@ -23,6 +23,12 @@ const RU = {
   'Analitika': 'Аналитика',
   'Sozlamalar': 'Настройки',
   'Market': 'Маркет',
+  // server avtomatik yozadigan matnlar (activityText.trSys)
+  "sys§Kiruvchi qo'ng'iroq": 'Входящий звонок',
+  "sys§Qayta qo'ng'iroq qiling": 'Перезвоните',
+  'Lid yaratildi': 'Сделка создана',
+  'Sotuv yopildi': 'Сделка успешно закрыта',
+  "Yo'qotildi": 'Сделка закрыта и не реализована',
   'Barcha bitimlar': 'Все сделки',
   'Arxivdagi voronkalar': 'Архивные воронки',
   'Belgilandi': 'Выбрано',

@@ -1,5 +1,6 @@
 // amoCRM "Все сделки" — bitimlar ro'yxati (/leads/list): jadval, saralash, belgilash va ommaviy amallar.
 import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { trSys } from '../activityText'
 import { useNavigate } from 'react-router-dom'
 import { createPortal } from 'react-dom'
 import { crmService } from '../../services/crm.service'
@@ -185,7 +186,7 @@ export default function LeadsList() {
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             {!l.unsorted && <span className="ac-dot" style={{ background: l.stageColor || '#c1c1c1' }} />}
             <a className={l.unsorted ? 'ac-list__unsorted' : ''} onClick={() => navigate(`/leads/${l.id}`)} style={{ flex: 1, minWidth: 0, overflow: 'hidden', textOverflow: 'ellipsis' }}>{l.n}</a>
-            {l.unsorted && <span className="ac-list__srcbadge"><Ico name="form" size={11} /> {l.formName || l.source || t('Forma')}</span>}
+            {l.unsorted && <span className="ac-list__srcbadge"><Ico name="form" size={11} /> {l.formName || trSys(l.source, t) || t('Forma')}</span>}
             {!cols.fields.includes('tags') && (l.tags || []).slice(0, 3).map((tg) => <span key={tg} className={`ac-tag ac-tag--sm ${tagColors[tg] ? 'ac-tag--c' : ''}`} style={tagStyle(tagColors[tg])}>{tg}</span>)}
           </div>
         </td>
@@ -200,7 +201,7 @@ export default function LeadsList() {
       case 'createdAt': return <td key={c.key}>{dmy(l.createdAt)}</td>
       case 'updatedAt': return <td key={c.key}>{l.updatedAt ? dmy(l.updatedAt) : ''}</td>
       case 'closedAt': return <td key={c.key}>{l.closedAt ? dmy(l.closedAt) : ''}</td>
-      case 'source': return <td key={c.key}>{l.source || ''}</td>
+      case 'source': return <td key={c.key}>{trSys(l.source, t)}</td>
       case 'tags': return <td key={c.key}>{(l.tags || []).map((tg) => <span key={tg} className="ac-tag ac-tag--sm" style={{ marginRight: 4 }}>{tg}</span>)}</td>
       default: {
         const v = l.custom?.[c.key.slice(3)]

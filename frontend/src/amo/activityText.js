@@ -46,8 +46,22 @@ export function trActivity(text, t, data) {
   if (many) return `${t('Sizga biriktirilgan lidlar')}: ${many[1]}`
   const dup = s.match(/^(\d+) ta dublikat birlashtirildi$/)
   if (dup) return `${t('Birlashtirilgan dublikatlar')}: ${dup[1]}`
+  const task = s.match(/^Vazifa: (.+)$/)
+  if (task) return `${t('Vazifa')}: ${trSys(task[1], t)}`
+  const inc = s.match(/^Lid yaratildi: Kiruvchi qo'ng'iroq (.+)$/)
+  if (inc) return `${t('Lid yaratildi')}: ${t("sys§Kiruvchi qo'ng'iroq")} ${inc[1]}`
   for (const p of PREFIXES) {
     if (s.startsWith(p)) return t(p) + s.slice(p.length)
   }
+  return s
+}
+
+// Server avtomatik yozadigan ma'lumot matnlari (bitim manbasi, vazifa sarlavhasi) — interfeys tilida.
+// Foydalanuvchi yozgan matn o'zgarmaydi: faqat aniq ma'lum shablonlar.
+export function trSys(text, t) {
+  const s = String(text ?? '')
+  if (s === "Kiruvchi qo'ng'iroq") return t('sys§Kiruvchi qo\'ng\'iroq')
+  const m = s.match(/^Qayta qo'ng'iroq qiling: (.+)$/)
+  if (m) return `${t("sys§Qayta qo'ng'iroq qiling")}: ${m[1]}`
   return s
 }

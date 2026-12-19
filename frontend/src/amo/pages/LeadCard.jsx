@@ -21,7 +21,7 @@ import '../leadcard.css'
 import '../entitycard.css'
 
 import { TASK_TYPES } from '../taskTypes'
-import { trActivity } from '../activityText'
+import { trActivity, trSys } from '../activityText'
 export { TASK_TYPES }
 
 // Chap panel kengligini surish (amoCRM .card-holder__fields: width %, localStorage'da saqlanadi)
@@ -376,7 +376,7 @@ function LeadStats({ lead, feed }) {
     <div className="ac-cstats">
       <div className="ac-cstats__src">
         <b>{t('Manba')}:</b>
-        <div>{lead.source || '—'} / {dmy(lead.createdAt)}</div>
+        <div>{trSys(lead.source, t) || '—'} / {dmy(lead.createdAt)}</div>
       </div>
       <div className="ac-cstats__days"><div className="ac-cstats__big">{days}</div><div>{t('Ishdagi kunlar')}</div></div>
       <div className="ac-cstats__rows">
@@ -488,7 +488,7 @@ export function TaskNote({ task, onDone }) {
       <div className="ac-note__icon"><Ico name={task.done ? 'check' : 'clock'} size={17} /></div>
       <div className="ac-note__body">
         <div className="ac-note__head"><span className="grow">{task.dueDate ? feedDate(task.dueDate, t) : t('Muddatsiz')} {task.assigneeName ? `${t('uchun')} ${task.assigneeName}` : ''}</span></div>
-        <div className="ac-note__text"><span className="ac-note__ttype"><Ico name={tt.icon} size={13} /></span><b>{t(typeLabel)}</b> — {task.title}</div>
+        <div className="ac-note__text"><span className="ac-note__ttype"><Ico name={tt.icon} size={13} /></span><b>{t(typeLabel)}</b> — {trSys(task.title, t)}</div>
         {task.done && task.result && <div className="ac-note__text ac-muted" style={{ textDecoration: 'none' }}>{t('Natija')}: {task.result}</div>}
         {!task.done && (
           <div className="ac-task-result">
