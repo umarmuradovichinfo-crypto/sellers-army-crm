@@ -708,6 +708,29 @@ function actText(a, t) {
   return `${base}: ${txt}`
 }
 
+// amoCRM: «Новый этап: [VORONKA | bosqich] из Eski bosqich» — voronka nomi va rangli bosqich chipi
+function actNode(a, t, pipes) {
+  const to = a.data?.to
+  if (!['stage', 'won', 'lost'].includes(a.type) || !to) return actText(a, t)
+  const pipe = (pipes || []).find((p) => (p.stages || []).some((x) => x.id === to))
+  const st = pipe?.stages.find((x) => x.id === to)
+  const name = st?.name || a.data?.toName
+  if (!name) return actText(a, t)
+  const from = a.data?.fromName || (a.data?.from ? pipe?.stages.find((x) => x.id === a.data.from)?.name : '')
+  const reason = a.type === 'lost' ? String(a.text || '').split(' — ').slice(1).join(' — ') : ''
+  return (
+    <>
+      {t('Yangi bosqich')}:{' '}
+      <span className="ac-feed__stage">
+        <span className="ac-feed__stage-pipe">{pipe?.name || t('Asosiy voronka')}</span>
+        <span className="ac-feed__stage-name" style={{ background: st?.color || '#d5d8db' }}>{name}</span>
+      </span>
+      {from ? <> {t('feed§avvalgi:')} {from}</> : null}
+      {reason ? <> — {reason}</> : null}
+    </>
+  )
+}
+
 const ACT_GROUP = { created: 'Yaratish', field: "Maydon o'zgarishi", updated: "Maydon o'zgarishi", tag: "Teglar o'zgartirildi" }
 const dayOf = (d) => new Date(d).toDateString()
 const MONTHS = ['Yanvar', 'Fevral', 'Mart', 'Aprel', 'May', 'Iyun', 'Iyul', 'Avgust', 'Sentabr', 'Oktabr', 'Noyabr', 'Dekabr']
@@ -1242,7 +1265,7 @@ export default function LeadCard() {
               let el = null
               if (it.kind === 'grp') {
                 const gk = `${it.type}:${it.at}`
-                const rows = it.items.map(({ a }) => <SysLine key={`a${a.id}`} at={a.at} who={a.actorName} text={actText(a, t)} />)
+                const rows = it.items.map(({ a }) => <SysLine key={`a${a.id}`} at={a.at} who={a.actorName} text={actNode(a, t, pipes)} />)
                 el = it.items.length < 3 || expanded[gk] ? rows : (
                   <div className="ac-feed__sys">
                     <span className="grow">{t(relDay(it.at) || '') || dmy(it.at)} {t(ACT_GROUP[it.type] || ACT_TEXT[it.type] || ACT_TEXT.updated)}: {it.items.length} {t(plEvents(it.items.length)).replace(/^voqea_.*/, 'voqea')} <a onClick={() => setExpanded((x) => ({ ...x, [gk]: true }))}>{t('Yoyish')}</a></span>

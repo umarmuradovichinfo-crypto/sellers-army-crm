@@ -136,6 +136,7 @@ addRu({
   'feed§Faol vazifalar': 'Активные задачи',
   'feed§Bajarilgan vazifalar': 'Выполненные задачи',
   'feed§Izohlar': 'Примечания',
+  'feed§avvalgi:': 'из',
   'feed§Element yaratildi': 'Элемент создан',
   "feed§Bosqich o'zgardi": 'Изменен этап продажи',
   "feed§Maydon o'zgarishi": 'Изменение поля',

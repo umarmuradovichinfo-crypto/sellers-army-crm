@@ -321,3 +321,8 @@ a.ac-field__link:hover { color: var(--palette-link-primary); }
 :root[data-color-scheme="dark"] .ac-note__ai { background: rgba(138, 108, 240, 0.12); }
 :root[data-color-scheme="dark"] .ac-note__aisteps { color: inherit; opacity: 0.85; }
 :root[data-color-scheme="dark"] .ac-note__aitr { background: transparent; border-color: rgba(255, 255, 255, 0.14); }
+
+/* amoCRM: «Новый этап: [VORONKA | bosqich]» — voronka nomi ramkada, bosqich o'z rangida */
+.ac-feed__stage { display: inline-flex; align-items: stretch; vertical-align: middle; font-size: 12px; line-height: 18px; margin: 0 2px; }
+.ac-feed__stage-pipe { padding: 0 5px; border: 1px solid #c3c7cb; border-right: 0; border-radius: 2px 0 0 2px; color: var(--palette-text-primary, #313942); text-transform: uppercase; }
+.ac-feed__stage-name { padding: 0 6px; border-radius: 0 2px 2px 0; color: #313942; }
