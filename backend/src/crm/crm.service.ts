@@ -1422,9 +1422,16 @@ export class CrmService {
   }
 
   async listDeletedTasks(userId?: string) {
-    let rows = await this.prisma.deletedTask.findMany({ orderBy: { deletedAt: 'desc' }, take: 500 });
-    const vis = await this.rights.visibleLeadIds(userId, [...new Set(rows.map((r) => r.leadId))]);
-    if (vis) rows = rows.filter((r) => r.assigneeId === userId || vis.has(r.leadId));
+    // huquq filtri kesishdan KEYIN: cheklangan foydalanuvchi uchun sahifalab 500 ta ko'rinadiganini yig'amiz (ko'pi bilan 10 sahifa)
+    let rows: Awaited<ReturnType<typeof this.prisma.deletedTask.findMany>> = [];
+    for (let page = 0; page < 10 && rows.length < 500; page++) {
+      const chunk = await this.prisma.deletedTask.findMany({ orderBy: { deletedAt: 'desc' }, skip: page * 500, take: 500 });
+      if (!chunk.length) break;
+      const vis = await this.rights.visibleLeadIds(userId, [...new Set(chunk.map((r) => r.leadId))]);
+      if (!vis) { rows = chunk; break; }
+      rows.push(...chunk.filter((r) => r.assigneeId === userId || vis.has(r.leadId)));
+    }
+    rows = rows.slice(0, 500);
     const leadIds = [...new Set(rows.map((r) => r.leadId))];
     const leads = leadIds.length ? await this.prisma.lead.findMany({ where: { id: { in: leadIds } }, select: { id: true, name: true } }) : [];
     const leadName = new Map(leads.map((l) => [l.id, l.name]));

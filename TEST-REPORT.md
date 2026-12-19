@@ -35,3 +35,22 @@ Bitim lentasi (bosqich chipi), Ro'yxatlar (telefon, oxirgi ro'yxat eslanadi), An
 - ⚠ `/settings/chats` telefonda (375px) 72px gorizontal siljish (UI-smoke ogohlantirishi, avvaldan bor).
 - ⏭ Mobil ko'rinish qo'lda sinalmadi (Chrome oynasi kichraymadi) — faqat UI-smoke'ning 3 rejimi.
 - ⏭ Telegram/Instagram'ga haqiqiy xabar yuborish, OnlinePBX, to'lovlar — tashqi xizmatlar, sinalmadi.
+
+## 20.12 (3-qism) — Analitika oxirigacha + katta audit
+amoCRM bilan tenglashtirildi: Звонки («За все время», «Продолжительность/Статус звонка» filtri, «Робот»), Цели (guruh sarlavhalari, «19 дней из 31»), AI-агенты (token bloki, «Запуск бота»), Маркет sarlavhasi, Счет и оплата (ruscha tarif nomlari), amoCRM manzillari (/settings/pay/, /settings/widgets/, /catalogs/, /settings/ai/, /mail/…, /leads/list/pipeline/… — avval 404).
+
+### Audit: tuzatilgan buglar
+- 🔴 Xavfsizlik: yangi bitimga begona kontakt/kompaniya ID'sini berib, uning telefon/email'ini ochish mumkin edi (IDOR) — `crm.service.ts` createLead.
+- 🔴 Xavfsizlik: «Сводный отчет» da `userIds` filtri huquqni kengaytirardi (cheklangan menejer boshqaning kontakt/vazifa sonini ko'rardi) — `analytics.service.ts` summary.
+- 🟡 Kontakt importi (dublikat → yangilash) begona kontaktni qayta yozib, egasini almashtirardi — `crm-import.service.ts`.
+- 🟡 Kompaniya kartasida barcha kontaktlar huquqsiz ko'rinardi — `contacts.service.ts`.
+- 🟡 Voqealar ro'yxatida qo'ng'iroq→kontakt nomi huquqsiz; NPS va Dono «voronka xulosasi» butun kompaniya bo'yicha edi.
+- 🟡 Unumdorlik: Звонки hisoboti, Отчет по сотрудникам, dashboard vidjetlari, chat statistikasi butun jadvalni xotiraga yuklardi — groupBy / kerakli ustunlar / davr cheklovi.
+- 🟡 Bitim kartasida nom ostidagi «#raqam» nomdagidan farq qilardi; kontakt qo'shishda Enter ishlamasdi.
+- ⚪ Nofaol xodim nomi o'rniga ID; `Redir` da takroriy `view=` parametri; o'chirilgan vazifalar ro'yxati huquqdan oldin kesilardi.
+- ⚪ Telefon (375px): Сводный отчет donut va Sozlamalar → Чаты textarea gorizontal siljish berardi.
+- ⚪ `react-router` 7.18.8 ga (npm audit: high).
+
+### Qoldi
+- ⚠ Backend `npm audit`: cross-spawn (critical, faqat Windows'da), effect (high, majburiy yangilash kerak) — dev/build zanjiri; `backend/package-lock.json` da avvaldan commit qilinmagan o'zgarish bor, tegilmadi.
+- ⏭ Mobil ko'rinish Chrome'da 375px'ga kichraymadi — faqat UI-smoke'ning telefon rejimi.
