@@ -71,7 +71,8 @@ export default function ProfilePage() {
   const [digest, setDigest] = useState(false)
   const [digestBase, setDigestBase] = useState(false)
   const [perm, setPerm] = useState(typeof Notification === 'undefined' ? 'unsupported' : Notification.permission)
-  useEffect(() => { notifService.prefs().then((r) => { setNBase(r.prefs); setNPrefs(r.prefs); setDigest(!!r.digest); setDigestBase(!!r.digest) }).catch(() => {}) }, [])
+  const [mailOn, setMailOn] = useState(false) // SMTP sozlangan bo'lsa «EMAIL» ustuni (amoCRM)
+  useEffect(() => { notifService.prefs().then((r) => { setNBase(r.prefs); setNPrefs(r.prefs); setDigest(!!r.digest); setDigestBase(!!r.digest); setMailOn(!!r.email) }).catch(() => {}) }, [])
   // «Регулярный отчет»: kunlik shaxsiy hisobot Telegram'ga (soat tanlanadi) + «Hozir yuborish»
   const [rep, setRep] = useState(null) // { on, hour, linked, preview }
   const [repMsg, setRepMsg] = useState('')
@@ -210,12 +211,12 @@ export default function ProfilePage() {
             <h2 className="ac-prof-h2">{t('Bildirishnomalar sozlamalari')}</h2>
             <div className="ac-set-block">
               <table className="ac-prof-sess ac-prof-notif">
-                <thead><tr><th>{t('ASOSIY')}</th><th>{t('MARKAZ')}</th><th>{t('BRAUZER')}</th>{tg?.linked && <th>TELEGRAM</th>}</tr></thead>
+                <thead><tr><th>{t('ASOSIY')}</th><th>{t('MARKAZ')}</th><th>{t('BRAUZER')}</th>{mailOn && <th>EMAIL</th>}{tg?.linked && <th>TELEGRAM</th>}</tr></thead>
                 <tbody>
                   {NOTIF_ROWS.map(([k, l]) => (
                     <tr key={k}>
                       <td>{t(l)}</td>
-                      {['main', 'browser', ...(tg?.linked ? ['telegram'] : [])].map((ch) => (
+                      {['main', 'browser', ...(mailOn ? ['email'] : []), ...(tg?.linked ? ['telegram'] : [])].map((ch) => (
                         <td key={ch}><span className={`ac-switch ${nPrefs[k]?.[ch] ? 'on' : ''}`} onClick={() => toggleN(k, ch)} /></td>
                       ))}
                     </tr>

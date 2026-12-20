@@ -12,7 +12,7 @@ export class NotificationController {
   // amoCRM «Настройки уведомлений» (profil)
   @Get('telegram') tgStatus(@CurrentUser('id') userId: string) { return this.s.tgStatus(userId); }
   @Delete('telegram') tgUnlink(@CurrentUser('id') userId: string) { return this.s.tgUnlink(userId); }
-  @Get('prefs') async prefs(@CurrentUser('id') userId: string) { return { prefs: await this.s.prefs(userId), digest: await this.s.digestOn(userId) }; }
+  @Get('prefs') async prefs(@CurrentUser('id') userId: string) { return { prefs: await this.s.prefs(userId), digest: await this.s.digestOn(userId), email: this.s.emailEnabled() }; }
   @Put('prefs') savePrefs(@CurrentUser('id') userId: string, @Body() body: any) { return this.s.savePrefs(userId, body?.prefs || {}, typeof body?.digest === 'boolean' ? body.digest : undefined); }
   @Get('report') async report(@CurrentUser('id') userId: string) { return { ...(await this.s.reportCfg(userId)), linked: !!(await this.s.tgChatId(userId)), preview: await this.s.reportData(userId) }; }
   @Put('report') saveReport(@CurrentUser('id') userId: string, @Body() body: { on?: boolean; hour?: number }) { return this.s.saveReport(userId, body || {}); }

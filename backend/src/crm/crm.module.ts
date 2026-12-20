@@ -1,6 +1,7 @@
 import { IcalController } from './ical.controller';
 import { WebhooksController } from './webhooks.controller';
 import { Module } from '@nestjs/common';
+import { Mailer } from '../auth/mailer';
 
 import { ActivityService } from './activity.service';
 import { CrmAnalyticsController } from './analytics.controller';
@@ -58,6 +59,7 @@ import { LeadContactBackfill } from './lead-contact.util';
     WebChatController,
   ],
   providers: [
+    Mailer,
     CrmService,
     ActivityService,
     AutomationService,

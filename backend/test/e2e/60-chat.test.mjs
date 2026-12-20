@@ -78,6 +78,13 @@ describe('Bildirishnoma kanali: Telegram', () => {
     assert.equal(prefs.task.telegram, false, 'Telegram standart bo\'yicha o\'chiq bo\'lishi kerak');
     const saved = (await ok('PUT', '/notifications/prefs', { prefs: { task: { telegram: true } } }, T, 200)).prefs;
     assert.equal(saved.task.telegram, true);
+    // «EMAIL» kanali: standart o'chiq, saqlanadi; SMTP sozlanmagan testda ustun ko'rsatilmaydi (email:false)
+    const pr0 = await ok('GET', '/notifications/prefs', undefined, T, 200);
+    assert.equal(pr0.prefs.task.email, false);
+    assert.equal(pr0.email, false);
+    const em = (await ok('PUT', '/notifications/prefs', { prefs: { task: { email: true } } }, T, 200)).prefs;
+    assert.equal(em.task.email, true);
+    assert.equal(em.task.telegram, true, 'email saqlanganda telegram sozlamasi yo`qolmasligi kerak');
     assert.ok((await ok('GET', '/crm/conversations', undefined, T, 200)).conversations.length >= leadsBefore);
     await ok('DELETE', '/notifications/telegram', undefined, T, 200);
     assert.equal((await ok('GET', '/notifications/telegram', undefined, T, 200)).linked, false);

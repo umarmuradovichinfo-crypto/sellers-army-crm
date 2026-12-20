@@ -3,6 +3,7 @@ import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { randomBytes } from 'crypto';
 import { PrismaService } from '../prisma/prisma.service';
 import { LeaderService } from '../common/leader.service';
+import { Mailer } from '../auth/mailer';
 import { TelegramClient } from './telegram.client';
 
 /**
@@ -11,11 +12,14 @@ import { TelegramClient } from './telegram.client';
  */
 @Injectable()
 export class NotificationService implements OnModuleInit, OnModuleDestroy {
-  constructor(private readonly prisma: PrismaService, private readonly tg: TelegramClient, private readonly leader: LeaderService) {}
+  constructor(private readonly prisma: PrismaService, private readonly tg: TelegramClient, private readonly leader: LeaderService, private readonly mailer: Mailer) {}
+
+  /** amoCRM «EMAIL» ustuni — faqat SMTP sozlangan bo'lsa */
+  emailEnabled() { return this.mailer.enabled(); }
 
   // amoCRM «Настройки уведомлений»: tur × kanal (main — bildirishnomalar markazi, browser — brauzer oynasi)
   static readonly CATS = ['task', 'task_due', 'lead', 'mention', 'automation'] as const;
-  private prefCache = new Map<string, { at: number; p: Record<string, { main: boolean; browser: boolean; telegram: boolean }> }>();
+  private prefCache = new Map<string, { at: number; p: Record<string, { main: boolean; browser: boolean; telegram: boolean; email: boolean }> }>();
 
   async prefs(userId: string) {
     const c = this.prefCache.get(userId);
@@ -23,9 +27,9 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy {
     const row = await this.prisma.appSetting.findUnique({ where: { key: `notify_prefs:${userId}` } });
     let raw: any = {};
     try { raw = JSON.parse(row?.value || '{}'); } catch { /* */ }
-    const p: Record<string, { main: boolean; browser: boolean; telegram: boolean }> = {};
+    const p: Record<string, { main: boolean; browser: boolean; telegram: boolean; email: boolean }> = {};
     // Telegram — ixtiyoriy kanal: faqat foydalanuvchi o'zi yoqsa
-    for (const k of NotificationService.CATS) p[k] = { main: raw?.[k]?.main !== false, browser: raw?.[k]?.browser !== false, telegram: raw?.[k]?.telegram === true };
+    for (const k of NotificationService.CATS) p[k] = { main: raw?.[k]?.main !== false, browser: raw?.[k]?.browser !== false, telegram: raw?.[k]?.telegram === true, email: raw?.[k]?.email === true };
     this.prefCache.set(userId, { at: Date.now(), p });
     return p;
   }
@@ -143,7 +147,7 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy {
     next._report = await this.reportCfg(userId); // hisobot sozlamasi (profil) saqlanib qoladi
     for (const k of NotificationService.CATS) {
       const v = body?.[k];
-      if (v && typeof v === 'object') next[k] = { main: typeof v.main === 'boolean' ? v.main : cur[k].main, browser: typeof v.browser === 'boolean' ? v.browser : cur[k].browser, telegram: typeof v.telegram === 'boolean' ? v.telegram : cur[k].telegram };
+      if (v && typeof v === 'object') next[k] = { main: typeof v.main === 'boolean' ? v.main : cur[k].main, browser: typeof v.browser === 'boolean' ? v.browser : cur[k].browser, telegram: typeof v.telegram === 'boolean' ? v.telegram : cur[k].telegram, email: typeof v.email === 'boolean' ? v.email : cur[k].email };
     }
     const value = JSON.stringify(next);
     const key = `notify_prefs:${userId}`;
@@ -199,7 +203,12 @@ export class NotificationService implements OnModuleInit, OnModuleDestroy {
       const pr = (await this.prefs(userId))[opts.type || 'info'];
       const chatId = pr?.telegram && !(await this.digestOn(userId)) ? await this.tgChatId(userId) : null;
       if (chatId) this.tg.sendMessage(chatId, text.slice(0, 1000)).catch(() => undefined);
-      if (pr && !pr.main && !pr.browser && !pr.telegram) return; // hech bir kanal yoqilmagan — yozilmaydi (Telegram-faqat holatda ham qator saqlanadi: eslatma takrorlanmasin, jamlanma o'qiy olsin)
+      if (pr?.email && this.mailer.enabled()) {
+        const u = await this.prisma.user.findUnique({ where: { id: userId }, select: { email: true, isActive: true } });
+        const base = (process.env.PUBLIC_URL || '').replace(/\/$/, '');
+        if (u?.isActive && u.email) this.mailer.send(u.email, `CRM: ${text.slice(0, 80)}`, text + (opts.link && base ? `\n\n${base}${opts.link}` : '')).catch(() => undefined);
+      }
+      if (pr && !pr.main && !pr.browser && !pr.telegram && !pr.email) return; // hech bir kanal yoqilmagan — yozilmaydi (Telegram-faqat holatda ham qator saqlanadi: eslatma takrorlanmasin, jamlanma o'qiy olsin)
       await this.prisma.notification.create({
         data: { userId, text, type: opts.type || 'info', link: opts.link || null },
       });
