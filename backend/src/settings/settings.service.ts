@@ -230,6 +230,15 @@ export class SettingsService {
     return { success: true };
   }
 
+  /** Xodimning ikki bosqichli kirishini o'chirish (telefon yo'qolganda) — faqat administrator; super adminni faqat super admin. */
+  async resetTwoFa(id: string, actorRole?: string) {
+    const existing = await this.prisma.user.findUnique({ where: { id }, include: { role: { select: { key: true } } } });
+    if (!existing) throw new NotFoundException({ error: 'NOT_FOUND', message: 'Foydalanuvchi topilmadi' });
+    if (existing.role.key === 'super_admin' && actorRole !== 'super_admin') throw new ForbiddenException({ error: 'FORBIDDEN', message: "Super admin sozlamasini faqat super admin o'zgartira oladi" });
+    await this.prisma.appSetting.deleteMany({ where: { key: `totp:${id}` } });
+    return { success: true };
+  }
+
   // O'z parolini o'zgartirish (har qanday rol) — joriy parol talab qilinadi
   async changeOwnPassword(id: string, currentPassword: string, password: string, sid?: string) {
     const me = await this.prisma.user.findUnique({ where: { id } });

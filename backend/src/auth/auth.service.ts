@@ -16,6 +16,7 @@ import * as bcrypt from 'bcryptjs';
 import type { AuthUser } from '../common/decorators/current-user.decorator';
 import { initialsOf } from '../common/utils/initials';
 import { PrismaService } from '../prisma/prisma.service';
+import { TotpService } from './totp.service';
 import { rateCount, rateHit, rateReset } from '../common/rate-limit';
 
 type SetupInput = {
@@ -35,6 +36,7 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
+    private readonly totp: TotpService,
   ) {}
 
   /** Email + parolni tekshiradi. */
@@ -69,7 +71,7 @@ export class AuthService {
     };
   }
 
-  async login(email: string, password: string, meta?: { ip?: string; ua?: string }) {
+  async login(email: string, password: string, meta?: { ip?: string; ua?: string }, code?: string) {
     // parol tanlashdan himoya: bitta email+IP uchun 15 daqiqada 10 ta, bitta IP uchun 50 ta xato urinish
     const ip = meta?.ip || '-';
     const kEmail = `login:${ip}:${String(email || '').trim().toLowerCase()}`;
@@ -89,6 +91,14 @@ export class AuthService {
         error: 'INVALID_CREDENTIALS',
         message: "Email yoki parol noto'g'ri",
       });
+    }
+    // amoCRM «Двухфакторная аутентификация»: parol to'g'ri bo'lsa ham ilovadagi kod so'raladi
+    if (await this.totp.isEnabled(user.id)) {
+      if (!code) throw new UnauthorizedException({ error: 'TOTP_REQUIRED', message: 'Autentifikator ilovasidagi kodni kiriting' });
+      if (!(await this.totp.check(user.id, code))) {
+        rateHit(kEmail); rateHit(kAcct);
+        throw new UnauthorizedException({ error: 'TOTP_INVALID', message: "Kod noto'g'ri" });
+      }
     }
     return this.loginResponse(user.id, meta);
   }

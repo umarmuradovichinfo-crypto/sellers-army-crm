@@ -95,6 +95,12 @@ export class SettingsController {
     return this.settings.resetPassword(id, dto.password, id === me.id ? me.sid : undefined, me.role);
   }
 
+  @Delete('users/:id/2fa')
+  @RequirePermissions('settings.roles.manage')
+  resetTwoFa(@Param('id') id: string, @CurrentUser() me: AuthUser) {
+    return this.settings.resetTwoFa(id, me.role);
+  }
+
   // O'z parolini o'zgartirish (ruxsat talab qilinmaydi — faqat login)
   @Post('me/password')
   changeOwnPassword(@CurrentUser() me: AuthUser, @Body() dto: ChangeOwnPasswordDto) {

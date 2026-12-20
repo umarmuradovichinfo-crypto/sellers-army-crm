@@ -13,10 +13,11 @@ import { RefreshDto } from './dto/refresh.dto';
 import { SetupDto } from './dto/setup.dto';
 import { ForgotPasswordDto, ResetPasswordByCodeDto } from './dto/password-reset.dto';
 import { PasswordResetService } from './password-reset.service';
+import { TotpService } from './totp.service';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService, private readonly pwReset: PasswordResetService) {}
+  constructor(private readonly auth: AuthService, private readonly pwReset: PasswordResetService, private readonly totp: TotpService) {}
 
   @Public()
   @Post('login')
@@ -24,7 +25,7 @@ export class AuthController {
   login(@Body() dto: LoginDto, @Req() req: { ip?: string; headers?: Record<string, unknown> }) {
     // "Лог авторизаций" uchun IP va brauzer
     const ua = String(req?.headers?.['user-agent'] || '').slice(0, 300);
-    return this.auth.login(dto.email, dto.password, { ip: clientIp(req), ua });
+    return this.auth.login(dto.email, dto.password, { ip: clientIp(req), ua }, dto.code);
   }
 
   /**
@@ -82,6 +83,22 @@ export class AuthController {
       permissions: user.permissions,
     };
   }
+
+  // Profil → «Двухфакторная аутентификация» (faqat o'zi uchun)
+  @Get('2fa')
+  twoFaStatus(@CurrentUser() user: AuthUser) { return this.totp.status(user.id); }
+
+  @Post('2fa/setup')
+  @HttpCode(200)
+  twoFaSetup(@CurrentUser() user: AuthUser) { return this.totp.setup(user.id, user.email); }
+
+  @Post('2fa/enable')
+  @HttpCode(200)
+  twoFaEnable(@CurrentUser() user: AuthUser, @Body() body: { code?: string }) { return this.totp.enable(user.id, String(body?.code || '')); }
+
+  @Post('2fa/disable')
+  @HttpCode(200)
+  twoFaDisable(@CurrentUser() user: AuthUser, @Body() body: { code?: string }) { return this.totp.disable(user.id, String(body?.code || '')); }
 
   @Post('logout')
   @HttpCode(204)

@@ -48,8 +48,9 @@ export function AuthProvider({ children }) {
     return () => window.removeEventListener('sa:unauthorized', h)
   }, [])
 
-  const login = useCallback(async (email, password) => {
-    const res = await api.post('/auth/login', { email, password }) // -> { token, refreshToken, user, permissions }
+  const login = useCallback(async (email, password, code) => {
+    // code — ikki bosqichli kirish yoqilgan bo'lsa (server TOTP_REQUIRED qaytaradi)
+    const res = await api.post('/auth/login', { email, password, ...(code ? { code } : {}) }) // -> { token, refreshToken, user, permissions }
     invalidateCache() // boshqa foydalanuvchi keshini ko'rsatmaslik uchun tozalaymiz
     setSession({ token: res.token, refreshToken: res.refreshToken })
     setUser(res.user); setPermissions(res.permissions || [])

@@ -42,4 +42,10 @@ addRu({
   'Xatolik yuz berdi': 'Произошла ошибка',
   'Kod 6 ta raqamdan iborat': 'Код состоит из 6 цифр',
   "Parol kamida 6 ta belgi bo'lishi kerak": 'Пароль должен содержать минимум 6 символов',
+  '6 xonali kodni kiriting': 'Введите 6-значный код',
+  'Ikki bosqichli kirish': 'Двухфакторная аутентификация',
+  'Autentifikator ilovasidagi 6 xonali kodni kiriting': 'Введите 6-значный код из приложения-аутентификатора',
+  'TASDIQLASH': 'ПОДТВЕРДИТЬ',
+  'Orqaga': 'Назад',
+  'Kod': 'Код',
 })

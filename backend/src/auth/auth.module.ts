@@ -7,13 +7,14 @@ import { AuthService } from './auth.service';
 import { PermissionsSyncService } from './permissions-sync.service';
 import { PasswordResetService } from './password-reset.service';
 import { Mailer } from './mailer';
+import { TotpService } from './totp.service';
 import { CrmModule } from '../crm/crm.module';
 import { JwtStrategy } from './strategies/jwt.strategy';
 
 @Module({
   imports: [PassportModule, JwtModule.register({}), CrmModule],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy, PermissionsSyncService, PasswordResetService, Mailer],
-  exports: [AuthService],
+  providers: [AuthService, JwtStrategy, PermissionsSyncService, PasswordResetService, Mailer, TotpService],
+  exports: [AuthService, TotpService],
 })
 export class AuthModule {}

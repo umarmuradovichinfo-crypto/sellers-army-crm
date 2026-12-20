@@ -251,18 +251,44 @@ function LoginForm({ onForgot }) {
   const [remember, setRemember] = useState(!!saved)
   const [err, setErr] = useState('')
   const [busy, setBusy] = useState(false)
+  const [need2fa, setNeed2fa] = useState(false) // amoCRM: parol to'g'ri bo'lsa ilovadagi kod so'raladi
+  const [code, setCode] = useState('')
 
   async function submit(e) {
     e.preventDefault()
+    if (need2fa && !/^\d{6}$/.test(code.trim())) return setErr(t('6 xonali kodni kiriting'))
     setBusy(true); setErr('')
     try {
-      await login(email, password)
+      await login(email, password, need2fa ? code.trim() : undefined)
       try { if (remember) localStorage.setItem(REMEMBER_KEY, email); else localStorage.removeItem(REMEMBER_KEY) } catch { /* */ }
       navigate(nextPath(searchParams), { replace: true })
     } catch (e) {
-      setErr(e?.message || t('Kirishda xatolik'))
+      const code = e?.data?.error
+      if (code === 'TOTP_REQUIRED') { setNeed2fa(true); setErr('') }
+      else if (code === 'TOTP_INVALID') { setErr(t("Kod noto'g'ri")); setCode('') }
+      else setErr(e?.message || t('Kirishda xatolik'))
     } finally { setBusy(false) }
   }
+
+  if (need2fa) return (
+    <Shell>
+      <form className="ac-login__card" onSubmit={submit}>
+        <Brand />
+        <h1 className="ac-login__title">{t('Ikki bosqichli kirish')}</h1>
+        <div className="ac-login__sub">{t('Autentifikator ilovasidagi 6 xonali kodni kiriting')}</div>
+        <Field label={t('Kod')}>
+          <input className="ac-input" autoFocus inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, ''))} placeholder="000000" />
+        </Field>
+        {err && <div className="ac-login__err">{err}</div>}
+        <button className="ac-btn ac-btn--blue ac-login__submit" disabled={busy}>
+          {busy && <span className="ac-spinner" />}
+          {t('TASDIQLASH')}
+        </button>
+        <button type="button" className="ac-login__link" style={{ marginTop: 12 }} onClick={() => { setNeed2fa(false); setCode(''); setErr('') }}>{t('Orqaga')}</button>
+      </form>
+    </Shell>
+  )
 
   return (
     <Shell>

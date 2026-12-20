@@ -336,4 +336,13 @@ addRu({
   'Yangi bot yaratish': 'Создать нового бота',
   'Murojaatlar va NPS': 'Обращения и NPS',
   "Mijoz bilan yozishmada NPS funksiyasi har bir murojaatni noyob suhbat raqami bilan shakllantiradi. So'rov hal qilinib, suhbat yopilgach, mijozga xizmatni o'n ballik shkala bo'yicha baholashni so'rab xabar yuboriladi.": 'При общении с клиентом функция NPS дает возможность формировать обращения с уникальным номером беседы. После решения запроса и закрытия беседы клиенту будет направлено сообщение с просьбой оценить сервис по десятибальной шкале.',
+  'Yoqish': 'Включить',
+  'Yoqilgan': 'Включена',
+  'Tasdiqlash': 'Подтвердить',
+  '6 xonali kodni kiriting': 'Введите 6-значный код',
+  "Kod noto'g'ri": 'Неверный код',
+  'Ikki bosqichli kirish': 'Двухфакторная аутентификация',
+  "Kirishda paroldan tashqari autentifikator ilovasidagi (Google Authenticator, Яндекс Ключ, Microsoft Authenticator) bir martalik kod so'raladi.": 'При входе кроме пароля запрашивается одноразовый код из приложения-аутентификатора (Google Authenticator, Яндекс Ключ, Microsoft Authenticator).',
+  '1. Ilovada QR-kodni skanerlang yoki kalitni qo‘lda kiriting:': '1. Отсканируйте QR-код в приложении или введите ключ вручную:',
+  '2. Ilova ko‘rsatgan 6 xonali kodni kiriting:': '2. Введите 6-значный код из приложения:',
 })

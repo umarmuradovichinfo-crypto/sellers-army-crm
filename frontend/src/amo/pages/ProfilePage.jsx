@@ -6,6 +6,7 @@ import { useI18n } from '../i18n'
 import { useAuth } from '../../context/AuthContext'
 import { settingsService } from '../../services/settings.service'
 import { notifService } from '../../services/crm.service'
+import TwoFaBlock from './TwoFaBlock'
 import '../i18n/settings.ru'
 import '../settings.css'
 
@@ -185,6 +186,7 @@ export default function ProfilePage() {
         </div>
 
         <h2 className="ac-prof-h2">{t('Xavfsizlik')}</h2>
+        <TwoFaBlock />
         <div className="ac-set-block">
           <h2 className="ac-set-block__title">{t('Seanslar')}</h2>
           <div className="ac-set-block__desc">{t("Kirilgan qurilmalar ro'yxati. Seanslar 30 kun faolsiz qolsa yakunlanadi. Shubhali narsani sezsangiz, parolni almashtiring — shundan so'ng joriy qurilmadan tashqari barcha qurilmalardan avtomatik chiqasiz.")}</div>

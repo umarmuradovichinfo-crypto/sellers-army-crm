@@ -184,6 +184,13 @@
 .ac-prof-cur { color: var(--palette-text-success); }
 .ac-prof-out { border: 0; background: none; color: var(--palette-link-primary); cursor: pointer; font: inherit; padding: 0; }
 .ac-prof-out:hover { color: var(--palette-link-hover); }
+.ac-prof-2fa { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 12px; }
+.ac-prof-2fa--setup { align-items: flex-start; }
+.ac-prof-2fa__qr { border: 1px solid var(--palette-border-default, #e3e6ea); border-radius: 4px; background: #fff; }
+.ac-prof-2fa__steps { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.ac-prof-2fa__steps .ac-prof-2fa { margin-top: 0; }
+.ac-prof-2fa__secret { font-family: ui-monospace, Menlo, monospace; font-size: 14px; letter-spacing: 1px; word-break: break-all; user-select: all; }
+.ac-prof-2fa__code { width: 120px; letter-spacing: 3px; text-align: center; }
 @media (max-width: 700px) {
   .ac-prof { flex-direction: column; align-items: center; gap: 16px; padding: 16px; }
   .ac-prof__fields .ac-set-row { flex-wrap: wrap; }
