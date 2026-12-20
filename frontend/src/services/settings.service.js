@@ -33,6 +33,8 @@ export const settingsService = {
   deleteGroup: (id, moveTo) => api.del(`/settings/groups/${id}${moveTo ? `?moveTo=${encodeURIComponent(moveTo)}` : ''}`),
   // POST /settings/users/:id/password { password }
   resetUserPassword: (id, password) => api.post(`/settings/users/${id}/password`, { password }),
+  // DELETE /settings/users/:id/2fa — xodimning ikki bosqichli kirishini o'chirish (telefon yo'qolganda)
+  resetUserTwoFa: (id) => api.del(`/settings/users/${id}/2fa`),
 
   // POST /settings/me/password { currentPassword, password } — har qanday rol o'z parolini o'zgartiradi
   changeOwnPassword: (currentPassword, password) => api.post('/settings/me/password', { currentPassword, password }),

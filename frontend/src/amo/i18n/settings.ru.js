@@ -345,4 +345,7 @@ addRu({
   "Kirishda paroldan tashqari autentifikator ilovasidagi (Google Authenticator, Яндекс Ключ, Microsoft Authenticator) bir martalik kod so'raladi.": 'При входе кроме пароля запрашивается одноразовый код из приложения-аутентификатора (Google Authenticator, Яндекс Ключ, Microsoft Authenticator).',
   '1. Ilovada QR-kodni skanerlang yoki kalitni qo‘lda kiriting:': '1. Отсканируйте QR-код в приложении или введите ключ вручную:',
   '2. Ilova ko‘rsatgan 6 xonali kodni kiriting:': '2. Введите 6-значный код из приложения:',
+  "Xodimning ikki bosqichli kirishi o'chirilsinmi? U keyingi kirishda faqat parol bilan kiradi.": 'Отключить двухфакторную аутентификацию сотрудника? При следующем входе будет достаточно пароля.',
+  "Ikki bosqichli kirish o'chirildi": 'Двухфакторная аутентификация отключена',
+  "Ikki bosqichli kirishni o'chirish": 'Отключить двухфакторную аутентификацию',
 })

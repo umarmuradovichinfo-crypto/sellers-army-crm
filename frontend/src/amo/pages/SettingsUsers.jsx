@@ -200,6 +200,7 @@ function UserDrawer({ initial, roles, groups, canManage, selfId, onClose, onChan
   const [name, setName] = useState(initial?.name || '')
   const [email, setEmail] = useState(initial?.email || '')
   const [password, setPassword] = useState('')
+  const [twoFaMsg, setTwoFaMsg] = useState('')
   const [roleKey, setRoleKey] = useState(initial?.roleKey || roles.find((r) => r.key !== 'super_admin')?.key || roles[0]?.key || '')
   const [extension, setExtension] = useState(initial?.extension || '')
   const [groupId, setGroupId] = useState(initial ? initial.groupId || '' : groups[0]?.id || '')
@@ -281,6 +282,14 @@ function UserDrawer({ initial, roles, groups, canManage, selfId, onClose, onChan
           <div className="ac-set-field"><label>{editing ? t("Yangi parol (bo'sh qoldirsangiz o'zgarmaydi)") : t('Parol')}</label>
             <input className="ac-input" type="text" value={password} onChange={(e) => setPassword(e.target.value)} placeholder={editing ? '••••••' : t('Kamida 6 belgi')} disabled={!canManage} />
             {password && password.length < 6 && <div className="ac-set-err">{t("Kamida 6 belgi bo'lsin")}</div>}
+            {editing && canManage && (
+              <button type="button" className="ac-prof-out" style={{ marginTop: 6, display: 'block' }}
+                onClick={async () => {
+                  if (!window.confirm(t("Xodimning ikki bosqichli kirishi o'chirilsinmi? U keyingi kirishda faqat parol bilan kiradi."))) return
+                  try { await settingsService.resetUserTwoFa(initial.id); setTwoFaMsg(t("Ikki bosqichli kirish o'chirildi")) } catch (e) { setTwoFaMsg(e?.message || t('Xatolik')) }
+                }}>{t("Ikki bosqichli kirishni o'chirish")}</button>
+            )}
+            {twoFaMsg && <div className="ac-set-saved">{twoFaMsg}</div>}
           </div>
           <div className="ac-set-field"><label>{t('Guruh')}</label>
             <select className="ac-select" value={groupId} onChange={(e) => setGroupId(e.target.value)} disabled={!canManage}>
