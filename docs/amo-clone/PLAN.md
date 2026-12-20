@@ -253,6 +253,7 @@ Bo'lim faqat shu to'rttasi o'tgandan keyin [x] bo'ladi.
        Отчет по сотрудникам (hozirgi ochiq bitim/vazifalar, barcha xodimlar, «14 дек 2026 — сегодня»),
        Список событий (obyekt havola, bog'lanmagan qo'ng'iroq → kontakt/raqam).
     20.12 (3-qism): Звонки, Цели, AI-agentlar, Маркет, Счет и оплата, amoCRM manzil taxalluslari; katta audit (xavfsizlik IDOR/huquq, unumdorlik) — TEST-REPORT.md.
+    20.12 (4-qism): profil — «Двухфакторная аутентификация» (TOTP, QR, admin tiklashi), bildirishnomalarda «EMAIL» kanali.
     k) Keyinga qoldirilganlardan: [x] «Обращения» — javobsiz suhbatni N soat/kundan keyin avtomatik yopish (Robot, har 10 daqiqa;
        mijoz qayta yozsa yangi raqamli suhbat).
        [x] «Сокращать ссылки» — mijozga yuborilgan havolalar /api/v1/l/:code qisqa havolasiga almashadi; mijoz bosganda 302, bitim

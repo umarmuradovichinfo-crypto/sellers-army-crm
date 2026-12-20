@@ -54,3 +54,10 @@ amoCRM bilan tenglashtirildi: Звонки («За все время», «Про
 ### Qoldi
 - ⚠ Backend `npm audit`: cross-spawn (critical, faqat Windows'da), effect (high, majburiy yangilash kerak) — dev/build zanjiri; `backend/package-lock.json` da avvaldan commit qilinmagan o'zgarish bor, tegilmadi.
 - ⏭ Mobil ko'rinish Chrome'da 375px'ga kichraymadi — faqat UI-smoke'ning telefon rejimi.
+
+## 20.12 (4-qism) — Profil xavfsizligi (amoCRM bilan tenglashtirish)
+- ✅ «Двухфакторная аутентификация»: profilda QR + kalit bilan yoqish/o'chirish, kirishda 6 xonali kod bosqichi (TOTP, sir shifrlangan, kod qayta ishlatilmaydi), administrator xodimning 2FA'sini o'chira oladi. Sinaldi: e2e `71-twofa` (yoqish, kodsiz/noto'g'ri/takroriy kod rad, to'g'ri kod bilan kirish, sotuvchi tiklay olmaydi, admin tiklaydi) + brauzerda lokal test xodim bilan to'liq oqim (noto'g'ri kod → «Kod noto'g'ri», to'g'ri kod → Ish stoli). Test xodim keyin nofaol qilindi.
+- ✅ Bildirishnomalar: «EMAIL» ustuni (SMTP sozlangan bo'lsa). Sozlama saqlanishi e2e bilan sinaldi.
+- ⏭ Haqiqiy email yuborilishi sinalmadi — lokal muhitda SMTP yo'q.
+- ⏭ «Мобильные» (push) ustuni — mobil ilova yo'q, qo'yilmadi.
+
