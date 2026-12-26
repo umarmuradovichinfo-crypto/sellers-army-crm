@@ -11,7 +11,14 @@ import { ActivityService } from './activity.service';
 import { AutomationService } from './automation.service';
 import { NotificationService } from './notification.service';
 import { PipelineSettingsService } from './pipeline-settings.service';
-import { TelegramClient } from './telegram.client';
+import { TelegramClient, stripTags } from './telegram.client';
+import type { TgExtra } from './telegram.client';
+
+export type ChatSendOpts = {
+  buttons?: string[]; html?: boolean;
+  media?: { tur: 'video' | 'audio'; fileId: string; nom?: string; davomiylik?: number } | null;
+  urlButtons?: { text: string; url: string; webApp?: boolean }[]; keyboard?: string[];
+};
 
 const safeList = (v?: string | null): string[] => { try { const a = JSON.parse(v || '[]'); return Array.isArray(a) ? a : []; } catch { return []; } };
 // Akkaunt vaqti — Toshkent (UTC+5); server UTC'da ishlaydi, shuning uchun kun chegaralari qo'lda hisoblanadi
@@ -467,18 +474,33 @@ export class ChatService implements OnModuleInit, OnModuleDestroy {
     return { ...base, canReply: tgOk, channel: lead?.telegramChatId ? 'telegram' : null, channelLabel: lead?.telegramChatId ? 'Telegram' : null, replyKind: 'message', windowOpen: true, windowExpiresAt: null };
   }
 
-  /** opts.buttons — Salesbot tugmalari (Telegram inline, Messenger/Instagram quick replies); lentada matn ostida [Tugma] bo'lib saqlanadi. */
-  async sendMessage(leadId: string, text: string, user?: AuthUser, opts: { buttons?: string[] } = {}) {
+  /**
+   * opts.buttons — Salesbot «reply» tugmalari (Telegram inline, Messenger/Instagram quick replies); lentada matn ostida [Tugma] bo'lib saqlanadi.
+   * opts.media — yumaloq video / ovozli xabar (faqat Telegram); opts.urlButtons / opts.keyboard — javob kutmaydigan tugmalar; opts.html — <b>/<i>.
+   */
+  async sendMessage(leadId: string, text: string, user?: AuthUser, opts: ChatSendOpts = {}) {
     const lead = await this.prisma.lead.findUnique({ where: { id: leadId } });
     if (!lead) throw new NotFoundException({ error: 'NOT_FOUND', message: 'Lid topilmadi' });
-    let body = String(text || '').slice(0, 4000);
-    if (!body.trim()) throw new BadRequestException({ error: 'EMPTY', message: 'Bo`sh xabar' });
-    body = await this.shorten(body, leadId);
+    const media = opts.media && opts.media.fileId && (opts.media.tur === 'video' || opts.media.tur === 'audio') ? opts.media : null;
+    const html = !!opts.html;
+    // video_note caption qo'llamaydi — matn yuborilmaydi; audio caption ≤1024
+    let rich = media?.tur === 'video' ? '' : String(text || '').slice(0, media ? 1024 : 4000);
+    if (!rich.trim() && !media) throw new BadRequestException({ error: 'EMPTY', message: 'Bo`sh xabar' });
+    rich = await this.shorten(rich, leadId);
+    let body = html ? stripTags(rich) : rich; // lenta va boshqa kanallar uchun teglarsiz
+    if (media) {
+      const nom = String(media.nom || '').trim();
+      body = media.tur === 'video' ? `🎥 Yumaloq video: ${nom}`.trim() : `🎤 Audio: ${nom}${body.trim() ? `\n${body}` : ''}`.trim();
+    }
 
     const target = await this.replyTarget(leadId);
     const buttons = (opts.buttons || []).map((b) => String(b).trim()).filter(Boolean)
-    const stored = buttons.length ? `${body}\n\n${buttons.map((b) => `[${b}]`).join(' ')}` : body;
-    // Onlayn chat: mijoz vidjet orqali so'rab turadi (polling) — xabarni saqlash yetarli
+    const urlButtons = (opts.urlButtons || []).filter((u) => u && String(u.text || '').trim() && /^https?:\/\//i.test(String(u.url || ''))).map((u) => ({ text: String(u.text).trim(), url: String(u.url), webApp: !!u.webApp }));
+    const keyboard = (opts.keyboard || []).map((b) => String(b).trim()).filter(Boolean);
+    const extraLabels = [...urlButtons.map((u) => u.text), ...keyboard];
+    const stored = buttons.length || extraLabels.length ? `${body}\n\n${[...buttons, ...extraLabels].map((b) => `[${b}]`).join(' ')}` : body;
+    const isTg = !(target?.channel === 'web' && target.threadId) && !(target && isSocial(target.channel) && target.threadId && target.pageId);
+    if (media && !isTg) throw new BadRequestException({ error: 'MEDIA_UNSUPPORTED', message: 'Yumaloq video/audio faqat Telegram kanalida yuboriladi' });
     if (target?.channel === 'web' && target.threadId) {
       const message = await this.prisma.message.create({ data: { leadId, channel: 'web', direction: 'out', text: stored, senderName: user?.name || 'Operator', threadId: target.threadId, pageId: target.pageId, status: 'sent', convNo: await this.convFor(leadId, false) } });
       await this.activity.record(leadId, 'email', { actorId: user?.id, actorName: user?.name, text: `📤 Onlayn chat: ${body.slice(0, 120)}` });
@@ -489,7 +511,10 @@ export class ChatService implements OnModuleInit, OnModuleDestroy {
     if (!lead.telegramChatId) throw new BadRequestException({ error: 'NO_CHAT', message: 'Bu lidda javob yuboriladigan suhbat yo`q' });
     if (!this.tg.enabled()) throw new ServiceUnavailableException({ error: 'TELEGRAM_DISABLED', message: 'Telegram sozlanmagan: TELEGRAM_BOT_TOKEN kerak' });
 
-    const res = await this.tg.sendMessage(lead.telegramChatId, body, buttons);
+    const extra: TgExtra = { html, urlButtons, keyboard };
+    const res = !media ? await this.tg.sendMessage(lead.telegramChatId, rich, buttons, extra)
+      : media.tur === 'video' ? await this.tg.sendVideoNote(lead.telegramChatId, media.fileId, buttons, extra)
+        : await this.tg.sendVoice(lead.telegramChatId, media.fileId, rich, buttons, extra);
     if (!res.ok) {
       const err = 'Telegram: ' + (res.error || 'yuborilmadi');
       // amoCRM: yuborilmagan xabar lentada «Ошибка» belgisi bilan qoladi

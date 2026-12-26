@@ -1,6 +1,7 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
 
 import { PrismaService } from '../prisma/prisma.service';
+import { buildKitobSteps, KITOB_BOTS, KITOB_PIPELINE } from './kitob-salesbot-seed';
 
 const CONFIG_KEY = 'kitob_bot_config';
 const STATS_KEY = 'kitob_bot_stats';
@@ -123,5 +124,47 @@ export class KitobBotService {
     if (JSON.stringify(dto).length > STATS_MAX) throw new BadRequestException({ error: 'TOO_LARGE', message: "Statistika 50 KB dan oshmasligi kerak" });
     const statsUpdatedAt = await this.store(STATS_KEY, dto);
     return { ok: true, statsUpdatedAt };
+  }
+
+  /**
+   * kitob_bot_config.zanjirlar → CRM Salesbot'lar (nomi bo'yicha yaratadi/yangilaydi) + voronka bosqichiga «Salesbot» avtomatlashtirishi.
+   * Idempotent: qayta chaqirilsa nusxa yaratmaydi. Yangi botlar active=false (enableSalesbots bilan yoqiladi).
+   */
+  async migrateSalesbots() {
+    const cfg = (await this.load(CONFIG_KEY)).data;
+    if (!cfg?.zanjirlar?.length) throw new BadRequestException({ error: 'NO_CONFIG', message: "kitob_bot_config yo'q yoki zanjirlar bo'sh" });
+    const stats = (await this.load(STATS_KEY)).data;
+    const media: any[] = Array.isArray(stats?.media) ? stats.media : [];
+    const pipe = await this.prisma.crmPipeline.findFirst({ where: { name: KITOB_PIPELINE, archived: false } });
+    if (!pipe) throw new BadRequestException({ error: 'NO_PIPELINE', message: `«${KITOB_PIPELINE}» voronkasi topilmadi` });
+    const stages = await this.prisma.crmStage.findMany({ where: { pipelineId: pipe.id } });
+    const out: { bot: string; botId: string; automationId: string; created: boolean }[] = [];
+    for (const def of KITOB_BOTS) {
+      const chain = cfg.zanjirlar.find((z: any) => z.id === def.chainId);
+      if (!chain) throw new BadRequestException({ error: 'NO_CHAIN', message: `«${def.chainId}» zanjiri sozlamada yo'q` });
+      const stage = stages.find((st) => st.name === def.stageName);
+      if (!stage) throw new BadRequestException({ error: 'NO_STAGE', message: `«${KITOB_PIPELINE}» voronkasida «${def.stageName}» bosqichi topilmadi` });
+      let built;
+      try { built = buildKitobSteps(def, chain, stage.key, media); } catch (e) { throw bad((e as Error).message); }
+      const data = { stepsJson: JSON.stringify(built.steps), startId: built.startId, triggersJson: '[]' };
+      const exist = await this.prisma.salesbot.findFirst({ where: { name: def.name }, orderBy: { createdAt: 'asc' } });
+      const botRow = exist
+        ? await this.prisma.salesbot.update({ where: { id: exist.id }, data })
+        : await this.prisma.salesbot.create({ data: { name: def.name, active: false, ...data } });
+      const autoName = `Salesbot: ${def.name}`;
+      const actionsJson = JSON.stringify([{ type: 'run_bot', botId: botRow.id, botName: def.name }]);
+      const aExist = await this.prisma.automation.findFirst({ where: { name: autoName }, orderBy: { createdAt: 'asc' } });
+      const auto = aExist
+        ? await this.prisma.automation.update({ where: { id: aExist.id }, data: { pipelineId: pipe.id, trigger: 'stage_enter', stageKey: stage.key, actionsJson } })
+        : await this.prisma.automation.create({ data: { name: autoName, pipelineId: pipe.id, trigger: 'stage_enter', stageKey: stage.key, actionsJson, active: true, order: (await this.prisma.automation.count()) + 1 } });
+      out.push({ bot: def.name, botId: botRow.id, automationId: auto.id, created: !exist });
+    }
+    return { ok: true, bots: out };
+  }
+
+  /** Kitob botlarini yoqish/o'chirish (kitob o'z yuborishini to'xtatgach). */
+  async enableSalesbots(active = true) {
+    const r = await this.prisma.salesbot.updateMany({ where: { name: { in: KITOB_BOTS.map((b) => b.name) } }, data: { active } });
+    return { ok: true, active, updated: r.count };
   }
 }

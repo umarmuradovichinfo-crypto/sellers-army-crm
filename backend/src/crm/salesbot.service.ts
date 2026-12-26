@@ -7,6 +7,7 @@ import { LeaderService } from '../common/leader.service';
 import { ActivityService } from './activity.service';
 import { AutomationService } from './automation.service';
 import { ChatService } from './chat.service';
+import type { ChatSendOpts } from './chat.service';
 import { webhookUrlProblem } from './webhook-guard';
 
 /*
@@ -16,7 +17,7 @@ import { webhookUrlProblem } from './webhook-guard';
  *   note       — ichki xabar (operatorlarga eslatma)
  *   condition  — shartlar bo'yicha tarmoqlar + «aks holda»
  *   validator  — oxirgi javobni tekshirish (email, telefon, raqam); noto'g'ri bo'lsa xato matni va qayta kutish
- *   pause      — kutish (daqiqa/soat/kun)
+ *   pause      — kutish (daqiqa/soat/kun) yoki unit 'until': {days, hour} — Toshkent vaqti bilan N kundan keyin soat HH:00 gacha
  *   distribute — mas'ulni navbat bilan taqsimlash
  *   start_bot  — boshqa botni ishga tushirish
  *   stop       — botni to'xtatish
@@ -36,6 +37,18 @@ const ACTIVE = ['running', 'waiting', 'paused'];
 
 const parse = <T>(s: string | null | undefined, fb: T): T => { try { return JSON.parse(s || '') as T; } catch { return fb; } };
 const norm = (s: unknown) => String(s ?? '').trim().toLowerCase();
+const TASHKENT_MS = 5 * 3_600_000; // Asia/Tashkent = UTC+5 (yozgi vaqt yo'q)
+/** Pauza «until»: Toshkent bo'yicha bugungi sanadan `days` kun keyin soat `hour`:00; days=0 va soat o'tgan bo'lsa — ertaga. */
+export function untilTashkent(now: Date, days: number, hour: number): Date {
+  const d = Math.min(60, Math.max(0, Math.floor(Number(days) || 0)));
+  const h = Math.min(23, Math.max(0, Math.floor(Number(hour) || 0)));
+  const local = new Date(now.getTime() + TASHKENT_MS); // UTC maydonlari = Toshkent devor soati
+  const target = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() + d, h, 0, 0) - TASHKENT_MS;
+  return new Date(d === 0 && target <= now.getTime() ? target + 86_400_000 : target);
+}
+/** Qadam tugmalari: 'reply' (kind yo'q — eski xatti-harakat) javob kutadi; 'url' va 'keyboard' kutmaydi. */
+const btnKind = (b: any): 'reply' | 'url' | 'keyboard' => (b?.kind === 'url' ? 'url' : b?.kind === 'keyboard' ? 'keyboard' : 'reply');
+const MEDIA_FILE_ID = /^[\w-]{10,200}$/;
 const BOT_USER: AuthUser = { id: '', name: 'Salesbot', email: '', initials: 'SB', role: 'bot', permissions: [] };
 
 @Injectable()
@@ -55,7 +68,12 @@ export class SalesbotService implements OnModuleInit {
     this.automation.salesbot = {
       onEvent: (event, leadId) => this.onEvent(event, leadId),
       onReply: (leadId, text) => this.onReply(leadId, text),
-      run: (botId, leadId) => this.start(botId, leadId).then(() => undefined),
+      run: async (botId, leadId) => {
+        // voronka avtomatlashtirishi/«Типовые вопросы» faqat yoqilgan botni ishga tushiradi (o'chirilgan bot — hech narsa qilmaydi)
+        const b = await this.prisma.salesbot.findUnique({ where: { id: botId }, select: { active: true } });
+        if (b && !b.active) return;
+        await this.start(botId, leadId);
+      },
     };
     // pauzadan qaytish
     const t = setInterval(() => this.leader.guard(() => this.tick()).catch((e) => this.logger.warn('tick: ' + (e as Error).message)), 30_000);
@@ -99,6 +117,14 @@ export class SalesbotService implements OnModuleInit {
       if (!s || typeof s.id !== 'string' || !STEP_TYPES.includes(s.type)) throw new BadRequestException({ error: 'BAD_STEP', message: `Noma'lum qadam: ${s?.type}` });
       if (ids.has(s.id)) throw new BadRequestException({ error: 'BAD_STEP', message: 'Qadam ID takrorlangan' });
       ids.add(s.id);
+      if (s.type === 'message' && s.media) {
+        const m = s.media;
+        if (!m || (m.tur !== 'video' && m.tur !== 'audio') || !MEDIA_FILE_ID.test(String(m.fileId || ''))) throw new BadRequestException({ error: 'BAD_MEDIA', message: "Xabar medias noto'g'ri (tur video/audio va fileId kerak)" });
+      }
+      if (s.type === 'pause' && s.unit === 'until') {
+        const days = Number(s.days); const hour = Number(s.hour);
+        if (!Number.isInteger(days) || days < 0 || days > 60 || !Number.isInteger(hour) || hour < 0 || hour > 23) throw new BadRequestException({ error: 'BAD_PAUSE', message: "Pauza: kun 0..60, soat 0..23 butun son bo'lishi kerak" });
+      }
       if (s.type === 'code') this.codeSteps(s);
       if (s.type === 'widget' && s.widget === 'webhook') {
         const pr = webhookUrlProblem(s.url);
@@ -199,7 +225,7 @@ export class SalesbotService implements OnModuleInit {
     }
     let next: string | null = null;
     if (step.type === 'message') {
-      const btns: any[] = Array.isArray(step.buttons) ? step.buttons : [];
+      const btns: any[] = (Array.isArray(step.buttons) ? step.buttons : []).filter((b: any) => btnKind(b) === 'reply');
       const t = norm(text);
       const hit = btns.find((b, i) => norm(b.label) === t || t === String(i + 1));
       next = hit ? hit.next || null : btns.length ? step.elseNext || step.next || null : step.next || null;
@@ -257,8 +283,15 @@ export class SalesbotService implements OnModuleInit {
     const vars = parse<Record<string, any>>((await this.prisma.salesbotRun.findUnique({ where: { id: runId } }))?.varsJson, {});
     switch (step.type) {
       case 'message': {
-        const btns: any[] = Array.isArray(step.buttons) ? step.buttons.filter((b: any) => String(b?.label || '').trim()) : [];
-        await this.say(leadId, await this.render(String(step.text || ''), leadId, vars), btns.map((b) => String(b.label)), botName);
+        const all: any[] = Array.isArray(step.buttons) ? step.buttons.filter((b: any) => String(b?.label || '').trim()) : [];
+        const btns = all.filter((b) => btnKind(b) === 'reply');
+        const urlButtons = all.filter((b) => btnKind(b) === 'url' && /^https?:\/\//i.test(String(b.url || ''))).map((b) => ({ text: String(b.label), url: String(b.url), webApp: !!b.webApp }));
+        const keyboard = all.filter((b) => btnKind(b) === 'keyboard').map((b) => String(b.label));
+        const media = step.media && step.media.fileId && (step.media.tur === 'video' || step.media.tur === 'audio') ? step.media : null;
+        const text = media?.tur === 'video' ? '' : await this.render(String(step.text || ''), leadId, vars);
+        const html = step.html === true || /<\/?(b|i)>/i.test(text);
+        await this.say(leadId, text, botName, { buttons: btns.map((b) => String(b.label)), urlButtons, keyboard, media, html });
+        // faqat «reply» tugma (yoki «javobni kutish») javob kutadi; url/klaviatura tugmalari kutmaydi
         if (btns.length || step.wait) {
           await this.prisma.salesbotRun.update({ where: { id: runId }, data: { state: 'waiting' } });
           return 'wait';
@@ -294,6 +327,10 @@ export class SalesbotService implements OnModuleInit {
         return r === undefined ? 'wait' : r;
       }
       case 'pause': {
+        if (step.unit === 'until') {
+          await this.prisma.salesbotRun.update({ where: { id: runId }, data: { state: 'paused', resumeAt: untilTashkent(new Date(), step.days, step.hour) } });
+          return 'pause';
+        }
         const n = Math.max(1, Number(step.amount) || 1);
         const ms = n * (step.unit === 'day' ? 86_400_000 : step.unit === 'hour' ? 3_600_000 : 60_000);
         await this.prisma.salesbotRun.update({ where: { id: runId }, data: { state: 'paused', resumeAt: new Date(Date.now() + ms) } });
@@ -335,7 +372,7 @@ export class SalesbotService implements OnModuleInit {
       return step.validNext || step.next || null;
     }
     if (step.invalidNext) return step.invalidNext;
-    if (step.errorText) await this.say(leadId, String(step.errorText), [], 'Salesbot');
+    if (step.errorText) await this.say(leadId, String(step.errorText), 'Salesbot');
     await this.prisma.salesbotRun.update({ where: { id: runId }, data: { state: 'waiting', stepId: step.id } });
     return undefined;
   }
@@ -363,9 +400,9 @@ export class SalesbotService implements OnModuleInit {
   }
 
   /** Xabar yuborish. Bitimda faol chat bo'lmasa — amoCRM kabi bot to'xtamaydi, lentaga «faol chat yo'q» yoziladi. */
-  private async say(leadId: string, text: string, buttons: string[], botName: string) {
-    if (!text.trim()) return;
-    await this.chat.sendMessage(leadId, text, BOT_USER, { buttons }).catch((e) => {
+  private async say(leadId: string, text: string, botName: string, opts: ChatSendOpts = {}) {
+    if (!text.trim() && !opts.media) return;
+    await this.chat.sendMessage(leadId, text, BOT_USER, opts).catch((e) => {
       const code = (e as any)?.response?.error;
       const why = code === 'NO_CHAT' ? "bitimda faol chat yo'q" : (e as Error).message;
       return this.activity.record(leadId, 'automation', { actorName: 'Salesbot', text: `Salesbot (${botName}): xabar yuborilmadi — ${why}` });

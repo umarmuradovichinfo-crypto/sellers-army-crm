@@ -7,6 +7,7 @@ import { useApi } from '../lib/useApi'
 import { Ico } from './AmoIcons'
 import { useT } from './i18n'
 import { useFilterMeta } from './filterState'
+import { VideoNote, VoiceNote, mmss } from './tgMedia'
 
 export const TRIGGER_LABEL = { stage_enter: "Bosqichga o'tish", lead_created: 'bots§Bitim yaratildi', message_in: 'Kiruvchi xabar' }
 export const emptyBot = () => ({ id: null, name: 'Salesbot', active: true, steps: [], startId: null, triggers: [] })
@@ -23,6 +24,25 @@ const CODE_SAMPLE = '[\n  { "type": "message", "text": "Salom, {{name}}!" },\n  
 const TYPE_TITLE = Object.fromEntries(STEP_TYPES.map(([k, l]) => [k, l]))
 const rid = () => Math.random().toString(36).slice(2, 9)
 const NODE_W = 300
+// tugma turi: 'reply' (kind yo'q — eski xatti-harakat, javob kutadi), 'url' (inline URL / Mini App), 'keyboard' (pastki klaviatura) — oxirgi ikkisi javob kutmaydi
+const kindOf = (b) => (b?.kind === 'url' ? 'url' : b?.kind === 'keyboard' ? 'keyboard' : 'reply')
+const replyBtns = (s) => (s.buttons || []).filter((b) => kindOf(b) === 'reply')
+const HINT_MEDIA = "Yangi video yoki audio: @umbusinessbot ga o'z akkauntingizdan yumaloq video, ovozli xabar yoki video/audio fayl yuboring — bir daqiqada shu ro'yxatda chiqadi."
+/** Telegram HTML (<b>, <i>) → React: qalin/kursiv; boshqa teglar matn bo'lib qoladi */
+export function renderHtml(text) {
+  const out = []
+  let b = 0, i = 0, k = 0
+  String(text || '').split(/(<\/?[bi]>)/gi).forEach((part) => {
+    const m = /^<(\/?)([bi])>$/i.exec(part)
+    if (m) { const d = m[1] ? -1 : 1; if (m[2].toLowerCase() === 'b') b = Math.max(0, b + d); else i = Math.max(0, i + d); return }
+    if (!part) return
+    let el = part
+    if (b) el = <b key={`b${k}`}>{el}</b>
+    if (i) el = <i key={`i${k}`}>{el}</i>
+    out.push(<React.Fragment key={k++}>{el}</React.Fragment>)
+  })
+  return out
+}
 const START = { x: 380, y: 70, w: 170 }
 
 function defaults(type) {
@@ -46,8 +66,8 @@ function defaults(type) {
 export function outputs(s, t) {
   switch (s.type) {
     case 'message':
-      return (s.buttons || []).length
-        ? [...s.buttons.map((b) => ({ key: `btn:${b.id}`, label: b.label || t('Tugma') })), { key: 'else', label: t('Boshqa javob') }]
+      return replyBtns(s).length
+        ? [...replyBtns(s).map((b) => ({ key: `btn:${b.id}`, label: b.label || t('Tugma') })), { key: 'else', label: t('Boshqa javob') }]
         : [{ key: 'next', label: t(s.wait ? 'Javobdan keyin' : 'Keyingi qadam') }]
     case 'condition':
       return [...(s.branches || []).map((b, i) => ({ key: `br:${b.id}`, label: `${t('Shart')} ${i + 1}` })), { key: 'else', label: t('Aks holda') }]
@@ -137,28 +157,85 @@ function ActionEditor({ a, onChange, onRemove, meta, t }) {
   )
 }
 
+/** «Отправить сообщение» tanasi: ko'k pufak (matn + 🎤 / ◯ + qisqich) va punktir «+ Tugma / + URL / + Klaviatura» */
+function MessageBody({ s, set, media, port, portRow, t }) {
+  const [pick, setPick] = useState(null) // null | 'audio' | 'video'
+  const ta = useRef(null)
+  const m = s.media || null
+  const list = (media || []).filter((x) => x.tur === pick)
+  const setBtn = (id, p) => set({ buttons: s.buttons.map((x) => (x.id === id ? { ...x, ...p } : x)) })
+  const addBtn = (kind) => set({ buttons: [...(s.buttons || []), kind === 'reply' ? { id: rid(), label: '' } : { id: rid(), label: '', kind, ...(kind === 'url' ? { url: '', webApp: false } : {}) }] })
+  const choose = (x) => { set({ media: { tur: x.tur, id: x.id, fileId: x.file_id, nom: x.nom, davomiylik: x.davomiylik || 0 }, ...(x.tur === 'video' ? { text: '' } : {}) }); setPick(null) }
+  const wrap = (tag) => {
+    const el = ta.current
+    if (!el) return
+    const a = el.selectionStart, b = el.selectionEnd, v = s.text || ''
+    set({ text: `${v.slice(0, a)}<${tag}>${v.slice(a, b)}</${tag}>${v.slice(b)}` })
+  }
+  const rb = replyBtns(s)
+  return (
+    <>
+      <div className="ac-bb-bubble">
+        {m?.tur === 'video' && <div className="ac-bb-bubble__media"><VideoNote media={m} size={200} /><div className="ac-bb-bubble__nom">{m.nom}</div></div>}
+        {m?.tur === 'audio' && <div className="ac-bb-bubble__media"><VoiceNote media={m} /><div className="ac-bb-bubble__nom">{m.nom}</div></div>}
+        {m?.tur !== 'video' && (
+          <textarea ref={ta} className="ac-bb-bubble__text" rows={m ? 2 : 3} placeholder={t(m?.tur === 'audio' ? 'Audio ostidagi matn' : 'Xabar matni ({{name}} — mijoz ismi)')} value={s.text || ''} onChange={(e) => set({ text: e.target.value })} />
+        )}
+        <div className="ac-bb-bubble__tools">
+          {m?.tur !== 'video' && <><button type="button" title="B" onClick={() => wrap('b')}><b>B</b></button><button type="button" title="I" onClick={() => wrap('i')}><i>I</i></button></>}
+          <button type="button" className={m?.tur === 'audio' ? 'on' : ''} title={t('Audio tanlash')} onClick={() => setPick(pick === 'audio' ? null : 'audio')}>🎤</button>
+          <button type="button" className={m?.tur === 'video' ? 'on' : ''} title={t('Yumaloq video tanlash')} onClick={() => setPick(pick === 'video' ? null : 'video')}>◯</button>
+          {m && <button type="button" title={t("Mediani olib tashlash")} onClick={() => set({ media: null })}><Ico name="close" size={10} /></button>}
+        </div>
+      </div>
+      {pick && (
+        <div className="ac-bb-mpick">
+          {list.map((x) => (
+            <button type="button" key={x.id} disabled={!x.file_id} title={x.file_id ? '' : t("file_id yo'q — bot statistikasi yangilanishi kerak")} className={m?.id === x.id ? 'on' : ''} onClick={() => choose(x)}>
+              <span>{pick === 'video' ? '◯' : '🎤'}</span><span className="nm">{x.nom || x.id}</span><span className="du">{mmss(x.davomiylik)}</span>
+            </button>
+          ))}
+          {!list.length && <div className="ac-bb-cap">{t(HINT_MEDIA)}</div>}
+        </div>
+      )}
+      {(s.buttons || []).map((b) => {
+        const k = kindOf(b)
+        return (
+          <div className={`ac-bb-btnrow ac-bb-btnrow--${k}`} key={b.id}>
+            <div className="ac-bb-out ac-bb-btn">
+              <span className="ac-bb-btnrow__ico" title={k === 'reply' ? t('Tugma') : k === 'url' ? t('URL manzil') : t('Klaviatura tugmasi')}>{k === 'reply' ? '▭' : k === 'url' ? '↗' : '⌨'}</span>
+              <input className="ac-input" value={b.label} autoFocus={!b.label} placeholder={t('Tugma matni')} onChange={(e) => setBtn(b.id, { label: e.target.value })} />
+              <button className="ac-bb-x" onClick={() => set({ buttons: s.buttons.filter((x) => x.id !== b.id) })}><Ico name="close" size={11} /></button>
+              {k === 'reply' && port(`btn:${b.id}`)}
+            </div>
+            {k === 'url' && (
+              <div className="ac-bb-btnrow__url">
+                <input className="ac-input" placeholder="https://…" value={b.url || ''} onChange={(e) => setBtn(b.id, { url: e.target.value })} />
+                <label className="ac-bb-check"><input type="checkbox" className="ac-check" checked={!!b.webApp} onChange={(e) => setBtn(b.id, { webApp: e.target.checked })} /> {t('Mini App sifatida ochish')}</label>
+              </div>
+            )}
+          </div>
+        )
+      })}
+      <div className="ac-bb-pills">
+        <a className="ac-bb-pill" onClick={() => addBtn('reply')}>+ {t("Tugma qo'shish")}</a>
+        <a className="ac-bb-pill" onClick={() => addBtn('url')}>+ {t('URL manzil')}</a>
+        <a className="ac-bb-pill" onClick={() => addBtn('keyboard')}>+ {t('Klaviatura tugmasi')}</a>
+      </div>
+      {!rb.length && <label className="ac-bb-check"><input type="checkbox" className="ac-check" checked={!!s.wait} onChange={(e) => set({ wait: e.target.checked })} /> {t('Mijoz javobini kutish')}</label>}
+      {rb.length ? portRow('else', t('Boshqa javob')) : portRow('next', t(s.wait ? 'Javobdan keyin' : 'Keyingi qadam'))}
+    </>
+  )
+}
+
 /** Qadam tugunining tahrirlash qismi. Port — har chiqish qatori o'ng chetida. */
-function StepBody({ s, update, meta, bots, port, t }) {
+function StepBody({ s, update, meta, bots, media, port, t }) {
   const set = (p) => update({ ...s, ...p })
   const outs = outputs(s, t)
   const portRow = (key, label) => <div className="ac-bb-out" key={key}><span>{label}</span>{port(key)}</div>
   switch (s.type) {
     case 'message':
-      return (
-        <>
-          <textarea className="ac-input ac-bb-text" rows={3} placeholder={t('Xabar matni ({{name}} — mijoz ismi)')} value={s.text || ''} onChange={(e) => set({ text: e.target.value })} />
-          {(s.buttons || []).map((b) => (
-            <div className="ac-bb-out ac-bb-btn" key={b.id}>
-              <input className="ac-input" value={b.label} autoFocus={!b.label} placeholder={t('Tugma matni')} onChange={(e) => set({ buttons: s.buttons.map((x) => (x.id === b.id ? { ...x, label: e.target.value } : x)) })} />
-              <button className="ac-bb-x" onClick={() => set({ buttons: s.buttons.filter((x) => x.id !== b.id) })}><Ico name="close" size={11} /></button>
-              {port(`btn:${b.id}`)}
-            </div>
-          ))}
-          <a className="ac-bb-add" onClick={() => set({ buttons: [...(s.buttons || []), { id: rid(), label: '' }] })}>+ {t('Tugma')}</a>
-          {!(s.buttons || []).length && <label className="ac-bb-check"><input type="checkbox" className="ac-check" checked={!!s.wait} onChange={(e) => set({ wait: e.target.checked })} /> {t('Mijoz javobini kutish')}</label>}
-          {(s.buttons || []).length ? portRow('else', t('Boshqa javob')) : portRow('next', outs[0].label)}
-        </>
-      )
+      return <MessageBody s={s} set={set} media={media} port={port} portRow={portRow} t={t} />
     case 'note':
       return <><textarea className="ac-input ac-bb-text" rows={3} placeholder={t('Operatorlar uchun ichki xabar')} value={s.text || ''} onChange={(e) => set({ text: e.target.value })} />{portRow('next', t('Keyingi qadam'))}</>
     case 'action':
@@ -220,10 +297,23 @@ function StepBody({ s, update, meta, bots, port, t }) {
     case 'pause':
       return (
         <>
-          <div className="ac-bb-row">
-            <input className="ac-input ac-bb-num" type="number" min="1" value={s.amount ?? 1} onChange={(e) => set({ amount: e.target.value })} />
-            <select className="ac-select" value={s.unit} onChange={(e) => set({ unit: e.target.value })}>{[['min', 'daqiqa'], ['hour', 'soat'], ['day', 'kun']].map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}</select>
-          </div>
+          <select className="ac-select" value={s.unit === 'until' ? 'until' : 'dur'} onChange={(e) => set(e.target.value === 'until' ? { unit: 'until', days: s.days ?? 1, hour: s.hour ?? 10 } : { unit: 'hour', amount: s.amount ?? 1 })}>
+            <option value="dur">{t('Muddatga kutish')}</option>
+            <option value="until">{t('… kundan keyin soat HH:00 gacha')}</option>
+          </select>
+          {s.unit === 'until' ? (
+            <div className="ac-bb-row">
+              <input className="ac-input ac-bb-num" type="number" min="0" max="60" value={s.days ?? 1} onChange={(e) => set({ days: e.target.value === '' ? '' : Math.max(0, Math.min(60, Math.floor(Number(e.target.value)))) })} />
+              <span className="ac-bb-cap">{t('kundan keyin soat')}</span>
+              <select className="ac-select" value={s.hour ?? 10} onChange={(e) => set({ hour: Number(e.target.value) })}>{Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{String(h).padStart(2, '0')}:00</option>)}</select>
+            </div>
+          ) : (
+            <div className="ac-bb-row">
+              <input className="ac-input ac-bb-num" type="number" min="1" value={s.amount ?? 1} onChange={(e) => set({ amount: e.target.value })} />
+              <select className="ac-select" value={s.unit} onChange={(e) => set({ unit: e.target.value })}>{[['min', 'daqiqa'], ['hour', 'soat'], ['day', 'kun']].map(([k, l]) => <option key={k} value={k}>{t(l)}</option>)}</select>
+            </div>
+          )}
+          {s.unit === 'until' && <div className="ac-bb-cap">{t("Toshkent vaqti bilan; 0 kun va soat o'tgan bo'lsa — ertaga")}</div>}
           {portRow('next', t('Keyingi qadam'))}
         </>
       )
@@ -311,8 +401,10 @@ function Preview({ steps, startId, onClose, t }) {
       const s = byId.get(id)
       if (!s) { push({ sys: t('Qadam topilmadi') }); return }
       if (s.type === 'message') {
-        const btns = (s.buttons || []).filter((b) => b.label)
-        push({ bot: (s.text || '').replace(/\{\{\s*reply\s*\}\}/g, lastReply.current).replace(/\{\{\s*name\s*\}\}/g, t('Aziz')), btns })
+        const all = (s.buttons || []).filter((b) => b.label)
+        const btns = all.filter((b) => kindOf(b) === 'reply')
+        const text = s.media?.tur === 'video' ? '' : (s.text || '').replace(/\{\{\s*reply\s*\}\}/g, lastReply.current).replace(/\{\{\s*name\s*\}\}/g, t('Aziz'))
+        push({ bot: text, btns, urls: all.filter((b) => kindOf(b) === 'url'), kb: all.filter((b) => kindOf(b) === 'keyboard'), media: s.media })
         if (btns.length || s.wait) { setWaiting(s); return }
         id = s.next
       } else if (s.type === 'validator') {
@@ -339,7 +431,7 @@ function Preview({ steps, startId, onClose, t }) {
         id = s.next
       } else if (s.type === 'widget') { push({ sys: `Webhook: ${s.url || '—'}` }); id = s.next }
       else if (s.type === 'interrupt') id = s.next
-      else { push({ sys: `${t(TYPE_TITLE[s.type])}${s.type === 'note' && s.text ? `: ${s.text}` : ''}${s.type === 'pause' ? `: ${s.amount} ${t(s.unit === 'day' ? 'kun' : s.unit === 'min' ? 'daqiqa' : 'soat')}` : ''}` }); id = s.next }
+      else { push({ sys: `${t(TYPE_TITLE[s.type])}${s.type === 'note' && s.text ? `: ${s.text}` : ''}${s.type === 'pause' ? (s.unit === 'until' ? `: +${s.days ?? 1} ${t('kun')}, ${String(s.hour ?? 10).padStart(2, '0')}:00` : `: ${s.amount} ${t(s.unit === 'day' ? 'kun' : s.unit === 'min' ? 'daqiqa' : 'soat')}`) : ''}` }); id = s.next }
     }
   }
   const started = useRef(false) // dev StrictMode effektni ikki marta chaqiradi
@@ -355,7 +447,7 @@ function Preview({ steps, startId, onClose, t }) {
       if (hit) { push({ sys: `${t("To'xtatuvchi")}: ${hit.keyword}` }); run(hit.next); return }
     }
     if (s.type === 'message') {
-      const btns = (s.buttons || []).filter((b) => b.label)
+      const btns = (s.buttons || []).filter((b) => b.label && kindOf(b) === 'reply')
       const hit = btns.find((b, i) => b.label.trim().toLowerCase() === val.toLowerCase() || val === String(i + 1))
       run(hit ? hit.next : btns.length ? s.elseNext || s.next : s.next)
     } else run(s.id)
@@ -365,7 +457,18 @@ function Preview({ steps, startId, onClose, t }) {
       <div className="ac-bb-preview__head">{t("Botni sinash")}<button className="ac-bb-x" onClick={onClose}><Ico name="close" size={13} /></button></div>
       <div className="ac-bb-preview__log">
         {log.map((m, i) => m.sys ? <div key={i} className="ac-bb-pv-sys">{m.sys}</div> : m.me ? <div key={i} className="ac-bb-pv-me">{m.me}</div> : (
-          <div key={i} className="ac-bb-pv-bot">{m.bot}{m.btns?.length > 0 && <div className="ac-bb-pv-btns">{m.btns.map((b) => <button key={b.id} onClick={() => reply(b.label)}>{b.label}</button>)}</div>}</div>
+          <div key={i} className="ac-bb-pv-msg">
+            {m.media?.tur === 'video' && <VideoNote media={m.media} size={180} />}
+            {m.media?.tur === 'audio' && <VoiceNote media={m.media} caption={m.bot ? renderHtml(m.bot) : null} />}
+            {m.media?.tur !== 'audio' && m.bot ? <div className="ac-bb-pv-bot">{renderHtml(m.bot)}</div> : null}
+            {(m.btns?.length > 0 || m.urls?.length > 0) && (
+              <div className="ac-bb-pv-btns ac-bb-pv-btns--inline">
+                {m.btns?.map((b) => <button key={b.id} onClick={() => reply(b.label)}>{b.label}</button>)}
+                {m.urls?.map((b) => <button key={b.id} className="url" title={b.url}>{b.webApp ? '▣ ' : '↗ '}{b.label}</button>)}
+              </div>
+            )}
+            {m.kb?.length > 0 && <div className="ac-bb-pv-kb">{m.kb.map((b) => <span key={b.id}>{b.label}</span>)}</div>}
+          </div>
         ))}
       </div>
       <div className="ac-bb-preview__input">
@@ -393,6 +496,8 @@ export default function BotBuilder({ bot, canEdit, onClose }) {
   const [busy, setBusy] = useState(false)
   const [err, setErr] = useState('')
   const { data: botsRes } = useApi(() => api.get('/crm/salesbots').catch(() => null), [], 'bots:list')
+  const { data: kb } = useApi(() => api.get('/crm/kitob-bot').catch(() => null), [], 'kitob-bot')
+  const mediaList = kb?.stats?.media || []
   const bots = useMemo(() => (botsRes?.bots || []).filter((b) => b.id !== bot.id), [botsRes, bot.id])
   const canvasRef = useRef(null)
   const layerRef = useRef(null)
@@ -574,7 +679,7 @@ export default function BotBuilder({ bot, canEdit, onClose }) {
             <div key={s.id} className={`ac-bb-node ac-bb-node--${s.type}`} data-node={s.id} style={{ left: s.x, top: s.y, width: NODE_W }} onMouseDown={(e) => e.stopPropagation()}>
               <div className="ac-bb-node__head" onMouseDown={(e) => canEdit && drag(e, 'node', { step: s })}>
                 <span className="ac-bb-node__num">{i + 1}</span>
-                <span className="ac-bb-node__title">{t(TYPE_TITLE[s.type])}</span>
+                <span className="ac-bb-node__title">{t(TYPE_TITLE[s.type])}{s.type === 'message' ? ` (${t('kimga')}): ${t('Asosiy kontakt')}` : ''}</span>
                 {startId === s.id && <span className="ac-bb-node__first">{t('bots§Boshlanish')}</span>}
                 {canEdit && <button className="ac-bb-node__dots" onMouseDown={(e) => e.stopPropagation()} onClick={() => setNodeMenu(nodeMenu === s.id ? null : s.id)}><Ico name="dots" size={14} /></button>}
                 {nodeMenu === s.id && (
@@ -586,7 +691,7 @@ export default function BotBuilder({ bot, canEdit, onClose }) {
                 )}
               </div>
               <fieldset className="ac-bb-node__body" disabled={!canEdit}>
-                <StepBody s={s} update={updateStep} meta={meta} bots={bots} port={port(s.id)} t={t} />
+                <StepBody s={s} update={updateStep} meta={meta} bots={bots} media={mediaList} port={port(s.id)} t={t} />
               </fieldset>
             </div>
           ))}

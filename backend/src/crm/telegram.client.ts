@@ -9,6 +9,10 @@ import { appendFileSync } from 'fs';
  * Webhook: Sozlamalardagi «Webhook o'rnatish» tugmasi (manzil https://<backend>/api/v1/telegram/webhook).
  * Maxfiy kalit bilan o'rnatiladi; qo'lda kalitsiz o'rnatilgan webhook keyingi ishga tushishda avtomatik yangilanadi.
  */
+export type TgExtra = { html?: boolean; urlButtons?: { text: string; url: string; webApp?: boolean }[]; keyboard?: string[] };
+/** Telegram HTML'dan <b>/<i> (va boshqa) teglarni olib tashlash */
+export const stripTags = (s: string) => String(s || '').replace(/<\/?[a-z][^>]*>/gi, '');
+
 @Injectable()
 export class TelegramClient implements OnApplicationBootstrap {
   private readonly logger = new Logger(TelegramClient.name);
@@ -52,10 +56,10 @@ export class TelegramClient implements OnApplicationBootstrap {
    * (JSON qatorlar, 0600) qo'shib yoziladi — e2e testlar botga ketgan matnni (masalan parol tiklash kodini) shu yerdan o'qiydi.
    * Production'da hech qachon ishlamaydi; yuborishning o'zi o'zgarmaydi (keyin odatdagidek API'ga so'rov ketadi).
    */
-  private static testSink(chatId: string, text: string) {
+  private static testSink(chatId: string, text: string, meta: Record<string, unknown> = {}) {
     const file = (process.env.TELEGRAM_TEST_SINK || '').trim();
     if (!file || process.env.NODE_ENV === 'production') return;
-    try { appendFileSync(file, JSON.stringify({ chatId: String(chatId), text, at: Date.now() }) + '\n', { mode: 0o600 }); } catch { /* test yordamchisi */ }
+    try { appendFileSync(file, JSON.stringify({ chatId: String(chatId), text, ...meta, at: Date.now() }) + '\n', { mode: 0o600 }); } catch { /* test yordamchisi */ }
   }
 
   private base() {
@@ -63,20 +67,60 @@ export class TelegramClient implements OnApplicationBootstrap {
     return `${(process.env.TELEGRAM_API_BASE || 'https://api.telegram.org').replace(/\/$/, '')}/bot${this.token}`;
   }
 
-  /** buttons — amoCRM Salesbot tugmalari: xabar ostidagi inline tugmalar (bosilganda callback_query keladi). */
-  async sendMessage(chatId: string, text: string, buttons?: string[]): Promise<{ ok: boolean; messageId?: string; error?: string }> {
+  /**
+   * buttons — amoCRM Salesbot «reply» tugmalari: xabar ostidagi inline tugmalar (bosilganda callback_query keladi).
+   * extra — html (parse_mode HTML), urlButtons (inline URL / Mini App, javob kutmaydi), keyboard (pastki klaviatura, javob kutmaydi).
+   * Telegram bitta xabarga bitta reply_markup beradi: inline tugma bo'lsa pastki klaviatura qo'shilmaydi.
+   */
+  async sendMessage(chatId: string, text: string, buttons?: string[], extra: TgExtra = {}): Promise<{ ok: boolean; messageId?: string; error?: string }> {
     if (!this.enabled()) return { ok: false, error: 'TELEGRAM_DISABLED' };
-    TelegramClient.testSink(chatId, text);
+    TelegramClient.testSink(chatId, text, { method: 'sendMessage' });
+    const markup = TelegramClient.markup(buttons, extra);
+    return this.post('sendMessage', { chat_id: chatId, link_preview_options: { is_disabled: true }, ...markup }, { text }, extra.html);
+  }
+
+  /** Yumaloq video (video_note): matn/caption yo'q; tugmalar bo'lsa reply_markup bilan. */
+  async sendVideoNote(chatId: string, fileId: string, buttons?: string[], extra: TgExtra = {}): Promise<{ ok: boolean; messageId?: string; error?: string }> {
+    if (!this.enabled()) return { ok: false, error: 'TELEGRAM_DISABLED' };
+    TelegramClient.testSink(chatId, '', { method: 'sendVideoNote', fileId });
+    return this.post('sendVideoNote', { chat_id: chatId, video_note: fileId, ...TelegramClient.markup(buttons, extra) }, {}, false);
+  }
+
+  /** Ovozli xabar (voice) + caption (≤1024). */
+  async sendVoice(chatId: string, fileId: string, caption: string, buttons?: string[], extra: TgExtra = {}): Promise<{ ok: boolean; messageId?: string; error?: string }> {
+    if (!this.enabled()) return { ok: false, error: 'TELEGRAM_DISABLED' };
+    const cap = String(caption || '').slice(0, 1024);
+    TelegramClient.testSink(chatId, cap, { method: 'sendVoice', fileId });
+    return this.post('sendVoice', { chat_id: chatId, voice: fileId, ...TelegramClient.markup(buttons, extra) }, cap ? { caption: cap } : {}, extra.html);
+  }
+
+  /** reply_markup: reply → inline callback (sb:i), url → inline url / web_app, keyboard → pastki klaviatura (inline bo'lmasa). */
+  private static markup(buttons?: string[], extra: TgExtra = {}): Record<string, unknown> {
+    const inline: unknown[][] = (buttons || []).map((b, i) => [{ text: b.slice(0, 64), callback_data: `sb:${i}` }]);
+    for (const u of extra.urlButtons || []) inline.push([u.webApp ? { text: u.text.slice(0, 64), web_app: { url: u.url } } : { text: u.text.slice(0, 64), url: u.url }]);
+    if (inline.length) return { reply_markup: { inline_keyboard: inline } };
+    if (extra.keyboard?.length) return { reply_markup: { keyboard: extra.keyboard.map((k) => [{ text: k.slice(0, 64) }]), resize_keyboard: true, is_persistent: true } };
+    return {};
+  }
+
+  /** textField: {text} yoki {caption}. html bo'lsa parse_mode HTML; Telegram parse xatosi bersa — teglarsiz qayta yuboriladi. */
+  private async post(method: string, base: Record<string, unknown>, textField: { text?: string; caption?: string }, html?: boolean) {
     try {
-      const res = await fetch(`${this.base()}/sendMessage`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          chat_id: chatId, text, link_preview_options: { is_disabled: true },
-          ...(buttons?.length ? { reply_markup: { inline_keyboard: buttons.map((b, i) => [{ text: b.slice(0, 64), callback_data: `sb:${i}` }]) } } : {}),
-        }),
-      });
-      const json: any = await res.json().catch(() => null);
+      const send = async (tf: { text?: string; caption?: string }, parse: boolean) => {
+        const res = await fetch(`${this.base()}/${method}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...base, ...tf, ...(parse ? { parse_mode: 'HTML' } : {}) }),
+        });
+        return (await res.json().catch(() => null)) as any;
+      };
+      let json = await send(textField, !!html);
+      if (!json?.ok && html && /parse|entit/i.test(String(json?.description || ''))) {
+        const plain: { text?: string; caption?: string } = {};
+        if (textField.text !== undefined) plain.text = stripTags(textField.text);
+        if (textField.caption !== undefined) plain.caption = stripTags(textField.caption);
+        json = await send(plain, false);
+      }
       if (!json?.ok) return { ok: false, error: json?.description || 'send failed' };
       return { ok: true, messageId: String(json.result?.message_id ?? '') };
     } catch (e) {

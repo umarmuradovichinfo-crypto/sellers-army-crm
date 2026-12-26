@@ -1,4 +1,4 @@
-// «Telegram bot: @umbusinessbot» — tashqi bot (kitob) zanjirlari va diagnostika arizasini ko'rish/tahrirlash.
+// «Telegram bot: @umbusinessbot» — diagnostika arizasini ko'rish/tahrirlash. Xabar zanjirlari endi «Botlar ro'yxati»dagi oddiy Salesbot'lar.
 // Sozlama CRM'da saqlanadi (/crm/kitob-bot), bot uni o'qiydi va statistikani shu yerga yuboradi.
 import React, { useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -6,10 +6,9 @@ import { api } from '../lib/apiClient'
 import { useApi } from '../lib/useApi'
 import { Ico } from './AmoIcons'
 import { useT } from './i18n'
+import { bars, mmss } from './tgMedia'
 
-const MAX_MATN = 3500
 const STALE_MS = 30 * 60 * 1000
-const hh = (h) => `${String(h).padStart(2, '0')}:00`
 const clone = (o) => JSON.parse(JSON.stringify(o))
 const errMsg = (e) => e?.data?.message || e?.message || 'Xatolik'
 
@@ -46,17 +45,6 @@ function Shell({ title, onClose, onSave, busy, err, canEdit, children }) {
   )
 }
 
-const MAX_AUDIO = 1000
-const TURLAR = [['matn', 'Matn'], ['video', 'Yumaloq video'], ['audio', 'Audio']]
-const mmss = (sec) => { const n = Math.max(0, Math.round(Number(sec) || 0)); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}` }
-const HINT_MEDIA = "Yangi video yoki audio qo'shish: @umbusinessbot ga o'z akkauntingizdan yumaloq video, ovozli xabar yoki video/audio fayl yuboring. Bir daqiqada shu ro'yxatda paydo bo'ladi."
-// media id'dan deterministik "to'lqin" balandliklari (30 ta ustun)
-function bars(id) {
-  let h = 2166136261
-  for (const ch of String(id || 'x')) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619) >>> 0 }
-  return Array.from({ length: 30 }, () => { h = (Math.imul(h, 1103515245) + 12345) >>> 0; return 15 + ((h >>> 16) % 86) })
-}
-
 function Bubble({ text, button, tur = 'matn', media }) {
   const dur = media ? mmss(media.davomiylik) : '0:00'
   return (
@@ -77,118 +65,6 @@ function Bubble({ text, button, tur = 'matn', media }) {
       )}
       {button && <div className="ac-kb-tg__btn">{button}</div>}
     </div>
-  )
-}
-
-function ChainEditor({ config, index, stats, media = [], canEdit, onClose, onSaved }) {
-  const t = useT()
-  const [cfg, setCfg] = useState(() => clone(config))
-  const [selI, setSelI] = useState(0)
-  const [busy, setBusy] = useState(false)
-  const [err, setErr] = useState('')
-  const z = cfg.zanjirlar[index]
-  const setZ = (p) => setCfg((c) => { const n = clone(c); Object.assign(n.zanjirlar[index], p); return n })
-  const setX = (i, p) => setZ({ xabarlar: z.xabarlar.map((x, j) => (j === i ? { ...x, ...p } : x)) })
-  const sel = z.xabarlar[Math.min(selI, z.xabarlar.length - 1)]
-  const mediaOf = (id) => media.find((m) => m.id === id)
-  const setTur = (i, tur) => setX(i, { tur, media: tur === 'matn' ? null : (mediaOf(z.xabarlar[i].media)?.tur === tur ? z.xabarlar[i].media : null), ...(tur === 'video' ? { matn: '' } : {}) })
-  const addAfter = (i, kun) => {
-    const a = z.xabarlar.slice(); a.splice(i + 1, 0, { kun, tur: 'matn', matn: '', media: null, tugma: true })
-    setZ({ xabarlar: a }); setSelI(i + 1)
-  }
-  const save = async () => {
-    setBusy(true); setErr('')
-    try { await api.put('/crm/kitob-bot/config', cfg); onSaved() } catch (e) { setErr(errMsg(e)) } finally { setBusy(false) }
-  }
-  const dis = !canEdit
-  return (
-    <Shell title={z.nomi || t('Zanjir')} onClose={onClose} onSave={save} busy={busy} err={err} canEdit={canEdit}>
-      <div className="ac-kb-cols">
-        <div className="ac-kb-main">
-          <div className="ac-kb-grid">
-            <label className="ac-kb-f"><span>{t('bot§Nomi')}</span><input className="ac-input" value={z.nomi} disabled={dis} onChange={(e) => setZ({ nomi: e.target.value })} /></label>
-            <label className="ac-kb-f"><span>{t('Yuborish vaqti (Toshkent)')}</span>
-              <select className="ac-select" value={z.soat} disabled={dis} onChange={(e) => setZ({ soat: Number(e.target.value) })}>
-                {Array.from({ length: 24 }, (_, h) => <option key={h} value={h}>{hh(h)}</option>)}
-              </select>
-            </label>
-            <label className="ac-kb-f"><span>{t('Tugma matni')} ({z.tugma.length}/60)</span><input className="ac-input" maxLength={60} value={z.tugma} disabled={dis} onChange={(e) => setZ({ tugma: e.target.value })} /></label>
-            <div className="ac-kb-f"><span>{t('Trigger')}</span><div className="ac-kb-ro">{z.trigger || '—'}</div></div>
-          </div>
-          <div className="ac-kb-line">
-            {z.xabarlar.map((x, i) => {
-              const tur = x.tur || 'matn'
-              const lim = tur === 'audio' ? MAX_AUDIO : MAX_MATN
-              const matn = x.matn || ''
-              const over = matn.length > lim
-              const list = media.filter((m) => m.tur === tur)
-              const cur = x.media && !list.some((m) => m.id === x.media) ? { id: x.media, nom: x.media, davomiylik: 0 } : null
-              const sent = stats?.qadamlar?.[String(i + 1)]
-              return (
-                <div key={i} className={`ac-kb-step ${i === selI ? 'on' : ''}`} onClick={() => setSelI(i)}>
-                  <div className="ac-kb-step__dot" />
-                  <div className="ac-kb-step__head">
-                    <b>{x.kun}-{t('kun')} · {hh(z.soat)}</b>
-                    {sent != null && <span className="ac-muted">{t('Yuborildi')}: {sent}</span>}
-                    <span className="grow" />
-                    {canEdit && (
-                      <span className="ac-kb-step__tools" onClick={(e) => e.stopPropagation()}>
-                        <button title={t('Yuqoriga')} disabled={i === 0} onClick={() => { setZ({ xabarlar: move(z.xabarlar, i, -1) }); setSelI(Math.max(0, i - 1)) }}><Ico name="chevronDown" size={12} style={{ transform: 'rotate(180deg)' }} /></button>
-                        <button title={t('Pastga')} disabled={i === z.xabarlar.length - 1} onClick={() => { setZ({ xabarlar: move(z.xabarlar, i, 1) }); setSelI(i + 1) }}><Ico name="chevronDown" size={12} /></button>
-                        <button title={t("O'chirish")} disabled={z.xabarlar.length <= 1} onClick={() => { setZ({ xabarlar: z.xabarlar.filter((_, j) => j !== i) }); setSelI(0) }}><Ico name="trash" size={12} /></button>
-                      </span>
-                    )}
-                  </div>
-                  <div className="ac-kb-step__row">
-                    <label className="ac-kb-f ac-kb-f--kun"><span>{t('Kun')}</span><input className="ac-input" type="number" min="1" max="60" value={x.kun} disabled={dis} onChange={(e) => setX(i, { kun: e.target.value === '' ? '' : Number(e.target.value) })} /></label>
-                    <div className="ac-kb-seg" role="tablist">
-                      {TURLAR.map(([k, l]) => (
-                        <button key={k} type="button" disabled={dis} className={tur === k ? 'on' : ''} onClick={() => { if (tur !== k) setTur(i, k) }}>{t(l)}</button>
-                      ))}
-                    </div>
-                  </div>
-                  {tur !== 'matn' && (
-                    <div className="ac-kb-media">
-                      <select className="ac-select" value={x.media || ''} disabled={dis} onFocus={() => setSelI(i)} onChange={(e) => setX(i, { media: e.target.value || null })}>
-                        <option value="">{t(tur === 'video' ? 'Videoni tanlang' : 'Audioni tanlang')}</option>
-                        {cur && <option value={cur.id}>{cur.id}</option>}
-                        {list.map((m) => <option key={m.id} value={m.id}>{m.nom} · {mmss(m.davomiylik)}</option>)}
-                      </select>
-                      {list.length === 0 && <div className="ac-kb-warn ac-kb-warn--inline">{t("Hali yuklangan media yo'q")}</div>}
-                      <div className="ac-kb-hint">{t(HINT_MEDIA)}</div>
-                    </div>
-                  )}
-                  {tur !== 'video' && (
-                    <>
-                      <textarea className="ac-input ac-kb-ta" rows={tur === 'audio' ? 3 : 6} value={matn} disabled={dis} placeholder={tur === 'audio' ? t('Audio tagidagi matn (ixtiyoriy)') : ''} onFocus={() => setSelI(i)} onChange={(e) => setX(i, { matn: e.target.value })} />
-                      <div className={`ac-kb-cnt ${over ? 'bad' : ''}`}>{matn.length}/{lim}</div>
-                    </>
-                  )}
-                  <label className="ac-bb-check" onClick={(e) => e.stopPropagation()}><input type="checkbox" className="ac-check" checked={x.tugma !== false} disabled={dis} onChange={(e) => setX(i, { tugma: e.target.checked })} /> {t('Tugma')}: «{z.tugma}»</label>
-                </div>
-              )
-            })}
-            {canEdit && z.xabarlar.length < 30 && (
-              <a className="ac-bb-add ac-kb-addmsg" onClick={() => {
-                const last = z.xabarlar[z.xabarlar.length - 1]
-                setZ({ xabarlar: [...z.xabarlar, { kun: Math.min(60, (Number(last?.kun) || 0) + 1), tur: 'matn', matn: '', media: null, tugma: true }] })
-                setSelI(z.xabarlar.length)
-              }}>+ {t("Xabar qo'shish")}</a>
-            )}
-            {canEdit && z.xabarlar.length < 30 && (
-              <a className="ac-bb-add ac-kb-addmsg" onClick={() => {
-                const i = Math.min(selI, z.xabarlar.length - 1)
-                addAfter(i, Number(z.xabarlar[i]?.kun) || 1)
-              }}>+ {t("Shu kunga xabar qo'shish")}</a>
-            )}
-          </div>
-        </div>
-        <div className="ac-kb-side">
-          <div className="ac-bb-cap">{t('Telegramda ko\'rinishi')}</div>
-          <Bubble tur={sel?.tur || 'matn'} text={sel?.tur === 'video' ? '' : sel?.matn} media={mediaOf(sel?.media)} button={sel?.tugma === false ? null : z.tugma} />
-        </div>
-      </div>
-    </Shell>
   )
 }
 
@@ -275,7 +151,7 @@ export default function KitobBotSection({ canEdit }) {
     <>
       <h2 className="ac-bots__h">{t('Telegram bot')}: @umbusinessbot</h2>
       <div className="ac-bots__card ac-kb-card">
-        <div className="ac-bots__card-title">{t('Xabar zanjirlari')}</div>
+        <div className="ac-bots__card-title">{t('Ariza sozlamalari')}</div>
         <p className="ac-bots__card-desc">
           {t("Bot mijozlarga avtomatik yuboradigan xabarlar. Matnni o'zgartirsangiz, bot keyingi yuborishda yangisini ishlatadi")}
           {' · '}{t('Oxirgi yangilanish')}: {fmt(upd)}
@@ -292,21 +168,6 @@ export default function KitobBotSection({ canEdit }) {
               </tr>
             </thead>
             <tbody>
-              {cfg.zanjirlar.map((z, i) => {
-                const s = zs(z.id)
-                const pct = s.jami ? Math.round(((s.ariza || 0) / s.jami) * 100) : null
-                return (
-                  <tr key={z.id} className={z.faol ? '' : 'off'}>
-                    <td data-l={t('bot§Nomi')}><a className="ac-bots__name" onClick={() => setEdit({ type: 'z', index: i })}>{z.nomi}</a></td>
-                    <td data-l={t('Trigger')}>{z.trigger && <span className="ac-bots__chip">{z.trigger}</span>}</td>
-                    <td className="num" data-l={t('Jami')}>{s.jami ?? '—'}</td>
-                    <td className="num" data-l={t('Hozir zanjirda')}>{s.faol ?? '—'}</td>
-                    <td className="num" data-l={t('Diagnostikaga yozildi')}>{s.ariza != null ? `${s.ariza}${pct != null ? ` (${pct}%)` : ''}` : '—'}</td>
-                    <td className="num" data-l={t('Bloklagan')}>{s.bloklagan ?? '—'}</td>
-                    <td className="ac-bots__sw">{canEdit && <span className={`ac-switch ${z.faol ? 'on' : ''}`} title={t(z.faol ? 'bots§Faol' : "O'chirilgan")} onClick={() => toggle((c) => { c.zanjirlar[i].faol = !z.faol; return c })} />}</td>
-                  </tr>
-                )
-              })}
               <tr className={cfg.ariza.faol ? '' : 'off'}>
                 <td data-l={t('bot§Nomi')}><a className="ac-bots__name" onClick={() => setEdit({ type: 'ariza' })}>{t('Diagnostika arizasi')}</a></td>
                 <td data-l={t('Trigger')}><span className="ac-bots__chip">{t('Tugma bosilganda')}</span></td>
@@ -320,7 +181,6 @@ export default function KitobBotSection({ canEdit }) {
           </table>
         )}
       </div>
-      {cfg && edit?.type === 'z' && <ChainEditor config={cfg} index={edit.index} stats={zs(cfg.zanjirlar[edit.index]?.id)} media={stats?.media || []} canEdit={canEdit} onClose={() => closeEd(false)} onSaved={() => closeEd(true)} />}
       {cfg && edit?.type === 'ariza' && <ArizaEditor config={cfg} stats={stats?.ariza} canEdit={canEdit} onClose={() => closeEd(false)} onSaved={() => closeEd(true)} />}
     </>
   )
