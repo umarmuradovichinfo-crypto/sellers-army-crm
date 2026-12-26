@@ -36,7 +36,7 @@ export class TelegramClient implements OnApplicationBootstrap {
 
   // Ishga tushganda: avval kalitsiz o'rnatilgan webhook bo'lsa — shu manzilni kalit bilan qayta ro'yxatdan o'tkazamiz
   async onApplicationBootstrap() {
-    if (!this.enabled() || process.env.NODE_ENV === 'test') return;
+    if (!this.enabled() || process.env.NODE_ENV === 'test' || process.env.TELEGRAM_EXTERNAL_POLLER === '1') return;
     try {
       const info: any = await fetch(`${this.base()}/getWebhookInfo`).then((r) => r.json()).catch(() => null);
       const url = info?.result?.url;

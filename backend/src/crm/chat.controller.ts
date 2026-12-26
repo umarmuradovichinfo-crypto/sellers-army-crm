@@ -55,5 +55,8 @@ export class ChatController {
   @Get('chat-stats') chatStats(@Query('from') from?: string, @Query('to') to?: string) { return this.chat.chatStats({ from, to }); }
   @Get('leads/:id/messages') async messages(@Param('id') id: string, @CurrentUser() user: AuthUser) { await this.rights.assertLead(user, id, 'view'); return this.chat.listMessages(id, user.id); }
   @Post('leads/:id/messages') async send(@Param('id') id: string, @Body() body: { text: string }, @CurrentUser() user: AuthUser) { await this.rights.assertLead(user, id, 'edit'); return this.chat.sendMessage(id, body?.text, user); }
+  // Tashqi bot (masalan kitob sayti boti) o'z yozishmasini CRM chat lentasiga yozadi: kiruvchi (mijoz) va chiquvchi (bot) xabarlar.
+  // Bot long polling bilan ishlaydi; CRM shu bot tokeni bilan faqat javob yuboradi (TELEGRAM_EXTERNAL_POLLER=1).
+  @Post('leads/:id/messages/external') async external(@Param('id') id: string, @Body() body: any, @CurrentUser() user: AuthUser) { await this.rights.assertLead(user, id, 'edit'); return this.chat.logExternal(id, body || {}); }
   @Post('telegram-webhook-setup') @RequirePermissions('crm.settings') setup(@Body() body: { url: string }) { return this.chat.setupWebhook(body?.url); }
 }

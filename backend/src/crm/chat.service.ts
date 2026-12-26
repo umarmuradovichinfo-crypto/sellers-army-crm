@@ -785,7 +785,35 @@ export class ChatService implements OnModuleInit, OnModuleDestroy {
     return st.number;
   }
 
+  /** Tashqi bot yozishmasi: { direction: 'in'|'out', text, senderName?, externalId?, telegramChatId? } */
+  async logExternal(leadId: string, b: { direction?: string; text?: string; senderName?: string; externalId?: string; telegramChatId?: string }) {
+    const lead = await this.prisma.lead.findUnique({ where: { id: leadId }, select: { id: true, telegramChatId: true, assigneeId: true, name: true } });
+    if (!lead) throw new NotFoundException({ error: 'NOT_FOUND', message: 'Lid topilmadi' });
+    const text = String(b.text || '').slice(0, 4000);
+    if (!text.trim()) throw new BadRequestException({ error: 'EMPTY', message: 'Bo`sh xabar' });
+    const dir = b.direction === 'out' ? 'out' : 'in';
+    const chatId = b.telegramChatId ? String(b.telegramChatId).slice(0, 40) : '';
+    const externalId = b.externalId ? String(b.externalId).slice(0, 80) : null;
+    if (externalId) {
+      const dup = await this.prisma.message.findFirst({ where: { leadId, channel: 'telegram', direction: dir, externalId }, select: { id: true } });
+      if (dup) return { ok: true, duplicate: true };
+    }
+    if (chatId && lead.telegramChatId !== chatId) await this.prisma.lead.update({ where: { id: leadId }, data: { telegramChatId: chatId } });
+    const prevAny = await this.prisma.message.count({ where: { leadId } });
+    const convNo = await this.convFor(leadId, dir === 'in');
+    const senderName = String(b.senderName || (dir === 'in' ? 'Mijoz' : 'Bot')).slice(0, 120);
+    const message = await this.prisma.message.create({ data: { leadId, channel: 'telegram', direction: dir, text, senderName, externalId, status: dir === 'out' ? 'delivered' : 'sent', convNo } });
+    if (dir === 'in') {
+      await this.prisma.lead.update({ where: { id: leadId }, data: { lastActivityAt: new Date() } }).catch(() => {});
+      if (prevAny === 0) await this.automation.fire('conversation_created', leadId, { actorName: 'Telegram' }).catch(() => {});
+      if (lead.assigneeId) await this.notif.notify(lead.assigneeId, `Telegram xabar: ${senderName}`, { type: 'mention', link: `/leads/${leadId}` }).catch(() => {});
+    }
+    return { ok: true, message };
+  }
+
   async setupWebhook(url: string) {
+    // Bot tashqarida long polling bilan ishlayotgan bo'lsa, webhook uni to'xtatib qo'yadi
+    if (process.env.TELEGRAM_EXTERNAL_POLLER === '1') return { ok: false, error: "Bot tashqi tizimda (kitob sayti) ishlaydi: webhook o'rnatilmaydi" };
     const r = await this.tg.setWebhook(url);
     return r;
   }
