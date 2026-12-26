@@ -61,6 +61,12 @@ const NAV = {
       <circle cx="15.5" cy="17" r="1.8" fill={on ? '#e2453c' : 'currentColor'} />
     </>
   ),
+  unit: (on) => (
+    <>
+      <circle cx="15" cy="15" r="12" {...S} fill={on ? '#fff' : 'none'} stroke={on ? '#fff' : 'currentColor'} />
+      <path d="M9 20v-4M13 20v-8M17 20v-5M21 20v-10" {...S} stroke={on ? '#e2453c' : 'currentColor'} strokeWidth="2.2" />
+    </>
+  ),
   bots: (on) => (
     <>
       <circle cx="15" cy="15" r="12" {...S} fill={on ? '#fff' : 'none'} stroke={on ? '#fff' : 'currentColor'} />

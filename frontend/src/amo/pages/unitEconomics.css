@@ -1,0 +1,40 @@
+/* Unit-ekonomika sahifasi */
+.ue .ac-top__search { display: none; }
+.ue-period { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-left: 12px; }
+.ue-period .ac-input, .ue-period .ac-select { height: 32px; }
+.ue-wrap { padding: 16px 20px 40px; display: flex; flex-direction: column; gap: 16px; max-width: 1400px; box-sizing: border-box; }
+.ue-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+.ue-kpi { border: 1px solid var(--palette-border-primary); background: var(--palette-background-primary); border-radius: var(--border-radius-default); padding: 10px 12px; min-width: 0; }
+.ue-kpi__v { font: 700 18px var(--font-caption); color: var(--palette-text-primary); overflow-wrap: anywhere; }
+.ue-kpi__l { font-size: 12px; color: var(--palette-text-secondary-dark); margin-top: 2px; }
+.ue-cols { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; align-items: start; }
+.ue-card { border: 1px solid var(--palette-border-primary); background: var(--palette-background-primary); border-radius: var(--border-radius-default); padding: 14px 16px; min-width: 0; box-sizing: border-box; }
+.ue-card__title { font: 700 14px var(--font-caption); text-transform: uppercase; letter-spacing: .5px; margin-bottom: 10px; color: var(--palette-text-primary); }
+.ue-card__title small { text-transform: none; letter-spacing: 0; font-weight: 400; color: var(--palette-text-secondary-dark); margin-left: 8px; }
+.ue-sub { font: 700 12px var(--font-caption); text-transform: uppercase; color: var(--palette-text-secondary-dark); margin: 16px 0 8px; }
+.ue-hint { font-size: 12px; color: var(--palette-text-secondary-dark); margin: 6px 0; }
+.ue-scroll { overflow-x: auto; }
+.ue-table { width: 100%; min-width: 320px; }
+.ue-table td { padding: 6px 8px; font-size: 13px; }
+.ue-table td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ue-table tr.bold td { font-weight: 700; border-top: 1px solid var(--palette-border-primary); }
+.ue-table tr.sub td:first-child { padding-left: 20px; color: var(--palette-text-secondary-dark); }
+.neg { color: #e2453c; }
+.ue-funnel__row { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--palette-border-primary); font-size: 13px; }
+.ue-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px 14px; }
+.ue-field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--palette-text-secondary-dark); min-width: 0; }
+.ue-field .ac-input { width: 100%; box-sizing: border-box; }
+.ue-check { display: flex; align-items: center; gap: 6px; font-size: 13px; align-self: end; }
+.ue-fixed { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.ue-fixed__row { display: grid; grid-template-columns: minmax(120px, 2fr) minmax(90px, 1fr) 80px 130px auto; gap: 8px; width: 100%; }
+.ue-fixed__row > * { min-width: 0; box-sizing: border-box; }
+.ue-save { margin-top: 14px; }
+@media (max-width: 900px) {
+  .ue-cols { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 600px) {
+  .ue-wrap { padding: 12px 10px 40px; }
+  .ue-fixed__row { grid-template-columns: 1fr 1fr; }
+  .ue-fixed__row > :first-child { grid-column: 1 / -1; }
+  .ue-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

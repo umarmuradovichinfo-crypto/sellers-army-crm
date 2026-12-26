@@ -29,6 +29,8 @@ import { CrmSettingsController } from './crm-settings.controller';
 import { CrmSettingsService } from './crm-settings.service';
 import { GoalsController } from './goals.controller';
 import { GoalsService } from './goals.service';
+import { UnitEconomicsController } from './unit-economics.controller';
+import { UnitEconomicsService } from './unit-economics.service';
 import { NotificationController } from './notification.controller';
 import { NotificationService } from './notification.service';
 import { PipelineSettingsService } from './pipeline-settings.service';
@@ -53,6 +55,7 @@ import { LeadContactBackfill } from './lead-contact.util';
     PublicCrmFormsController,
     ProductsController,
     GoalsController,
+    UnitEconomicsController,
     ChatController,
     TelegramWebhookController,
     ShortLinkController,
@@ -74,6 +77,7 @@ import { LeadContactBackfill } from './lead-contact.util';
     CrmFormsService,
     ProductsService,
     GoalsService,
+    UnitEconomicsService,
     ReminderService,
     LeadContactBackfill,
     ChatService,

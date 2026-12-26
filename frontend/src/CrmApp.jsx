@@ -26,6 +26,7 @@ const LeadCard = lazy(() => import('./amo/pages/LeadCard'))
 const TasksPage = lazy(() => import('./amo/pages/TasksPage'))
 const LeadsList = lazy(() => import('./amo/pages/LeadsList'))
 const StatsPage = lazy(() => import('./amo/pages/StatsPage'))
+const UnitEconomicsPage = lazy(() => import('./amo/pages/UnitEconomicsPage'))
 const ImboxPage = lazy(() => import('./amo/pages/ImboxPage'))
 const DashboardPage = lazy(() => import('./amo/pages/DashboardPage'))
 const PipelineSetupPage = lazy(() => import('./amo/pages/PipelineSetupPage'))
@@ -139,6 +140,7 @@ function CrmShell() {
           <Route path="/stats/calls" element={<StatsPage section="calls" />} />
           <Route path="/stats/goals" element={<StatsPage section="goals" />} />
           <Route path="/events" element={<StatsPage section="events" />} />
+          <Route path="/unit-economics" element={<UnitEconomicsPage />} />
           <Route path="/settings" element={<Navigate to="/settings/general" replace />} />
           <Route path="/settings/general" element={<SettingsPage section="general" />} />
           <Route path="/settings/users" element={<SettingsPage section="users" />} />

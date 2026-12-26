@@ -170,6 +170,8 @@ export const crmService = {
   sendMessage: (id, text) => api.post(`/crm/leads/${id}/messages`, { text }),
 
   // ── Sotuv rejasi / maqsadlar ──
+  unitEconomics: ({ from, to } = {}) => api.get(`/crm/unit-economics?from=${from || ''}&to=${to || ''}`),
+  saveUnitEconomicsInputs: (payload) => api.put('/crm/unit-economics/inputs', payload),
   listGoals: (period) => api.get(`/crm/goals${period ? `?period=${period}` : ''}`),
   upsertGoal: (payload) => api.post('/crm/goals', payload),
   deleteGoal: (id) => api.del(`/crm/goals/${id}`),
