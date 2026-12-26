@@ -326,3 +326,29 @@ a.ac-field__link:hover { color: var(--palette-link-primary); }
 .ac-feed__stage { display: inline-flex; align-items: stretch; vertical-align: middle; font-size: 12px; line-height: 18px; margin: 0 2px; }
 .ac-feed__stage-pipe { padding: 0 5px; border: 1px solid #c3c7cb; border-right: 0; border-radius: 2px 0 0 2px; color: var(--palette-text-primary, #313942); text-transform: uppercase; }
 .ac-feed__stage-name { padding: 0 6px; border-radius: 0 2px 2px 0; color: #313942; }
+
+/* ---- Telegram uslubidagi chat (pufaklar, vaqt ichkarida, kun ajratgichi) ---- */
+.ac-tgchat { --tg-in: #182533; --tg-out: #2b5278; --tg-ink: #f5f7fa; --tg-meta: rgba(255,255,255,.55); --tg-name: #6ab3f3; --tg-bg: #0e1621;
+  background: var(--tg-bg); border-radius: 10px; padding: 8px 10px; margin: 2px -4px; }
+:root:not([data-color-scheme="dark"]) .ac-tgchat { --tg-in: #ffffff; --tg-out: #effdde; --tg-ink: #000; --tg-meta: #8a9aa9; --tg-name: #3a8ccf; --tg-bg: #e6ebee; }
+.ac-tgchat .ac-msg { margin: 2px 0; }
+.ac-tgchat .ac-msg__bubble--first { margin-top: 6px; }
+.ac-tgchat .ac-msg__bubble { position: relative; max-width: min(75%, 520px); padding: 6px 10px 7px; border: 0; border-radius: 14px 14px 14px 4px;
+  background: var(--tg-in); color: var(--tg-ink); box-shadow: 0 1px 1px rgba(0,0,0,.14); }
+.ac-tgchat .ac-msg--out .ac-msg__bubble { border-radius: 14px 14px 4px 14px; background: var(--tg-out); border: 0; }
+.ac-tgchat .ac-msg__name { font: 600 13px/18px var(--font-main); color: var(--tg-name); margin-bottom: 1px; }
+.ac-tgchat .ac-msg--out .ac-msg__name { color: #7cc4ff; }
+:root:not([data-color-scheme="dark"]) .ac-tgchat .ac-msg--out .ac-msg__name { color: #4fae4e; }
+.ac-tgchat .ac-msg__text { font-size: 15px; line-height: 20px; color: var(--tg-ink); }
+.ac-tgchat .ac-msg__text a { color: var(--tg-name); text-decoration: none; word-break: break-all; }
+.ac-tgchat .ac-msg__text a:hover { text-decoration: underline; }
+.ac-tgchat .ac-msg__spacer { display: inline-block; width: 58px; }
+.ac-tgchat .ac-msg__meta { position: absolute; right: 9px; bottom: 5px; display: inline-flex; align-items: center; gap: 3px;
+  font-size: 11.5px; line-height: 14px; color: var(--tg-meta); white-space: nowrap; user-select: none; cursor: default; }
+.ac-tgchat .ac-msg__tick { font-size: 11px; letter-spacing: -3px; margin-right: 3px; }
+.ac-tgchat .ac-msg__tick--read { color: #6ab3f3; }
+:root:not([data-color-scheme="dark"]) .ac-tgchat .ac-msg__tick { color: #4fae4e; }
+.ac-tgchat .ac-msg__err { margin-left: 4px; }
+.ac-tgday { display: flex; justify-content: center; margin: 8px 0 4px; }
+.ac-tgday span { padding: 2px 10px; border-radius: 12px; background: rgba(0,0,0,.28); color: #fff; font: 500 12.5px/20px var(--font-main); }
+:root:not([data-color-scheme="dark"]) .ac-tgday span { background: rgba(0,0,0,.18); }

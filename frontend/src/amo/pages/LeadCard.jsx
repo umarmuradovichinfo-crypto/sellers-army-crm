@@ -596,7 +596,18 @@ export function MsgGroup({ msgs, leadId, conv, no, collapsed }) {
   return (
     <div className="ac-chatblock">
       <div className="ac-chatblock__head"><Ico name={ch === 'facebook' ? 'facebook' : ch === 'instagram' ? 'instagram' : 'telegram'} size={12} /> {CHAN_TITLE[ch] || ch}{comment ? ` (${t('izohlar')})` : ''}</div>
-      {msgs.map((m) => <MsgItem key={m.id} m={m} />)}
+      <div className="ac-tgchat">
+        {msgs.map((m, i) => {
+          const prev = msgs[i - 1]
+          const day = tgDay(m.createdAt, t)
+          const newDay = !prev || tgDay(prev.createdAt, t) !== day
+          const showName = newDay || !prev || prev.direction !== m.direction || (prev.senderName || '') !== (m.senderName || '')
+          return [
+            newDay && <div key={`d${m.id}`} className="ac-tgday"><span>{day}</span></div>,
+            <MsgItem key={m.id} m={m} showName={showName} />,
+          ]
+        })}
+      </div>
       <div className="ac-chatblock__foot">
         {conv && (conv.closed ? <span className="ac-chatblock__closed">{t('Suhbat yopilgan')}</span> : <button className="ac-chatblock__close" onClick={conv.onClose}>{t('Yopish')}</button>)}
         <span className={conv && !conv.closed ? 'open' : ''}>{t('Suhbat')} № {convNum(leadId, no)}</span>
@@ -605,18 +616,36 @@ export function MsgGroup({ msgs, leadId, conv, no, collapsed }) {
   )
 }
 
-export function MsgItem({ m }) {
+// Telegram ko'rinishi: vaqt pufak ichida pastki o'ng burchakda, chiquvchida ✓ / ✓✓, kun ajratgichi, havolalar bosiladi
+const tgTime = (d) => new Date(d).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+function tgDay(d, t) {
+  const x = new Date(d); const now = new Date()
+  const k = (y) => `${y.getFullYear()}-${y.getMonth()}-${y.getDate()}`
+  const yest = new Date(now); yest.setDate(now.getDate() - 1)
+  if (k(x) === k(now)) return t('Bugun')
+  if (k(x) === k(yest)) return t('Kecha')
+  return x.toLocaleDateString('uz-UZ', { day: 'numeric', month: 'long', ...(x.getFullYear() !== now.getFullYear() ? { year: 'numeric' } : {}) })
+}
+function tgLinkify(text) {
+  return String(text || '').split(/(https?:\/\/[^\s]+)/g).map((part, i) =>
+    /^https?:\/\//.test(part) ? <a key={i} href={part} target="_blank" rel="noopener noreferrer">{part.length > 60 ? part.slice(0, 57) + '…' : part}</a> : part)
+}
+const TG_TICK = { sent: '✓', delivered: '✓✓', read: '✓✓' }
+
+export function MsgItem({ m, showName = true }) {
   const t = useT()
+  const out = m.direction === 'out'
+  const err = m.status === 'error'
   return (
-    <div className={`ac-msg ${m.direction === 'out' ? 'ac-msg--out' : ''}`}>
-      <div className="ac-msg__bubble">
-        <div className="ac-msg__head">{feedDateFull(m.createdAt, t)} {m.senderName || ''}
-          {m.status === 'error' && <span className="ac-msg__err" title={m.error || ''}><Ico name="alert" size={11} />{t('Xatolik')}</span>}
-        </div>
-        <div className="ac-msg__text">{m.text}</div>
-        {m.direction === 'out' && m.status !== 'error' && (
-          <div className={`ac-msg__status ac-msg__status--${m.status || 'sent'}`}>{t(MSG_STATUS[m.status] || MSG_STATUS.sent)}</div>
-        )}
+    <div className={`ac-msg ${out ? 'ac-msg--out' : ''}`}>
+      <div className={`ac-msg__bubble${showName ? ' ac-msg__bubble--first' : ''}`}>
+        {showName && m.senderName && <div className="ac-msg__name">{m.senderName}</div>}
+        <div className="ac-msg__text">{tgLinkify(m.text)}<span className="ac-msg__spacer" /></div>
+        <span className="ac-msg__meta" title={new Date(m.createdAt).toLocaleString('ru-RU')}>
+          {tgTime(m.createdAt)}
+          {out && !err && <span className={`ac-msg__tick ac-msg__tick--${m.status || 'sent'}`} title={t(MSG_STATUS[m.status] || MSG_STATUS.sent)}>{TG_TICK[m.status] || '✓'}</span>}
+          {err && <span className="ac-msg__err" title={m.error || ''}><Ico name="alert" size={11} />{t('Xatolik')}</span>}
+        </span>
       </div>
     </div>
   )
