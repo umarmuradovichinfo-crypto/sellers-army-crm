@@ -168,7 +168,16 @@ export class SalesbotService implements OnModuleInit {
     const data: Record<string, unknown> = {};
     if (dto.name !== undefined) data.name = String(dto.name).trim().slice(0, 200) || 'Salesbot';
     if (dto.active !== undefined) data.active = !!dto.active;
-    if (dto.steps !== undefined) Object.assign(data, this.clean(dto));
+    if (dto.steps !== undefined) {
+      // faqat qadamlar yuborilsa — boshlang'ich qadam va triggerlar o'chib ketmasin
+      const cur = await this.prisma.salesbot.findUnique({ where: { id } });
+      const full = {
+        ...dto,
+        startId: dto.startId !== undefined ? dto.startId : cur?.startId,
+        triggers: dto.triggers !== undefined ? dto.triggers : parse<any[]>(cur?.triggersJson, []),
+      };
+      Object.assign(data, this.clean(full));
+    }
     const b = await this.prisma.salesbot.update({ where: { id }, data });
     return { bot: this.view(b) };
   }
