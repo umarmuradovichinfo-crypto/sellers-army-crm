@@ -151,6 +151,27 @@
 .ac-kb-step__tools button:disabled { opacity: .35; cursor: default; }
 .ac-kb-cnt { align-self: flex-end; font-size: 12px; color: var(--palette-text-secondary-dark); }
 .ac-kb-cnt.bad { color: #f37575; font-weight: 700; }
+.ac-kb-step__row { display: flex; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+.ac-kb-seg { display: inline-flex; border: 1px solid var(--palette-border-primary); border-radius: 3px; overflow: hidden; }
+.ac-kb-seg button { background: none; border: 0; padding: 6px 12px; font-size: 13px; color: var(--palette-text-secondary-dark); cursor: pointer; }
+.ac-kb-seg button + button { border-left: 1px solid var(--palette-border-primary); }
+.ac-kb-seg button.on { background: var(--palette-link-primary); color: #fff; }
+.ac-kb-seg button:disabled { cursor: default; opacity: .7; }
+.ac-kb-media { display: flex; flex-direction: column; gap: 6px; }
+.ac-kb-media .ac-select { width: 100%; box-sizing: border-box; }
+.ac-kb-warn--inline { margin: 0; }
+.ac-kb-hint { font-size: 12px; line-height: 1.4; color: var(--palette-text-secondary-dark); }
+.ac-kb-vnote { position: relative; width: 200px; height: 200px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #3a4654, #151a20); display: flex; align-items: center; justify-content: center; }
+.ac-kb-vnote__play { width: 0; height: 0; margin-left: 6px; border-style: solid; border-width: 14px 0 14px 24px; border-color: transparent transparent transparent rgba(255, 255, 255, .9); }
+.ac-kb-vnote__dur { position: absolute; left: 14px; bottom: 22px; padding: 1px 7px; border-radius: 9px; background: rgba(0, 0, 0, .55); color: #fff; font-size: 12px; }
+.ac-kb-voice { display: flex; flex-direction: column; gap: 6px; }
+.ac-kb-voice__row { display: flex; align-items: center; gap: 10px; }
+.ac-kb-voice__btn { flex: none; width: 40px; height: 40px; border-radius: 50%; background: var(--palette-link-primary); display: inline-flex; align-items: center; justify-content: center; }
+.ac-kb-voice__tri { width: 0; height: 0; margin-left: 3px; border-style: solid; border-width: 7px 0 7px 12px; border-color: transparent transparent transparent #fff; }
+.ac-kb-voice__wave { flex: 1; min-width: 0; height: 26px; display: flex; align-items: center; gap: 2px; }
+.ac-kb-voice__wave i { flex: 1; min-width: 2px; border-radius: 2px; background: var(--palette-link-primary); opacity: .75; }
+.ac-kb-voice__dur { flex: none; font-size: 12px; color: var(--palette-text-secondary-dark); }
+.ac-kb-voice__cap { white-space: pre-wrap; word-break: break-word; }
 .ac-kb-addmsg { font-size: 14px; padding: 4px 0; }
 .ac-kb-tg { display: flex; flex-direction: column; gap: 6px; max-width: 100%; }
 .ac-kb-tg .ac-bb-pv-bot { max-width: 100%; }

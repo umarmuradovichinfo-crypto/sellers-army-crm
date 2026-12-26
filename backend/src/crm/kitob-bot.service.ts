@@ -52,10 +52,23 @@ export class KitobBotService {
         if (!isObj(x)) throw bad(`${nomi}: ${j + 1}-xabar noto'g'ri`);
         const kun = Number(x.kun);
         if (!Number.isInteger(kun) || kun < 1 || kun > 60) throw bad(`${nomi}: ${j + 1}-xabar kuni 1 dan 60 gacha butun son bo'lishi kerak`);
-        const matn = str(x.matn);
-        if (matn.length < 1) throw bad(`${nomi}: ${kun}-kun matni bo'sh`);
-        if (matn.length > 3500) throw bad(`${nomi}: ${kun}-kun matni 3500 belgidan oshmasligi kerak (${matn.length})`);
-        return { kun, matn };
+        const tur = x.tur === undefined || x.tur === null || x.tur === '' ? 'matn' : x.tur;
+        if (tur !== 'matn' && tur !== 'video' && tur !== 'audio') throw bad(`${nomi}: ${kun}-kun xabar turi noto'g'ri (matn, video yoki audio)`);
+        const tugma = x.tugma === undefined || x.tugma === null ? true : x.tugma === true;
+        let matn = str(x.matn);
+        let media: string | null = null;
+        if (tur === 'matn') {
+          if (matn.length < 1) throw bad(`${nomi}: ${kun}-kun matni bo'sh`);
+          if (matn.length > 3500) throw bad(`${nomi}: ${kun}-kun matni 3500 belgidan oshmasligi kerak (${matn.length})`);
+        } else {
+          const m = str(x.media);
+          if (!m) throw bad(`${nomi}: ${kun}-kun uchun ${tur === 'video' ? 'video' : 'audio'} tanlanmagan`);
+          if (!/^m[0-9a-z]{4,20}$/.test(m)) throw bad(`${nomi}: ${kun}-kun media id noto'g'ri`);
+          media = m;
+          if (tur === 'video') matn = '';
+          else if (matn.length > 1000) throw bad(`${nomi}: ${kun}-kun audio matni 1000 belgidan oshmasligi kerak (${matn.length})`);
+        }
+        return { kun, tur, matn, media, tugma };
       }).sort((a: any, b: any) => a.kun - b.kun);
       return { id, nomi, trigger: str(z.trigger).slice(0, 200), faol: z.faol === true, soat, tugma, xabarlar };
     });
