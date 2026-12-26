@@ -29,6 +29,8 @@ import { CrmSettingsController } from './crm-settings.controller';
 import { CrmSettingsService } from './crm-settings.service';
 import { GoalsController } from './goals.controller';
 import { GoalsService } from './goals.service';
+import { KitobBotController } from './kitob-bot.controller';
+import { KitobBotService } from './kitob-bot.service';
 import { UnitEconomicsController } from './unit-economics.controller';
 import { UnitEconomicsService } from './unit-economics.service';
 import { NotificationController } from './notification.controller';
@@ -56,6 +58,7 @@ import { LeadContactBackfill } from './lead-contact.util';
     ProductsController,
     GoalsController,
     UnitEconomicsController,
+    KitobBotController,
     ChatController,
     TelegramWebhookController,
     ShortLinkController,
@@ -78,6 +81,7 @@ import { LeadContactBackfill } from './lead-contact.util';
     ProductsService,
     GoalsService,
     UnitEconomicsService,
+    KitobBotService,
     ReminderService,
     LeadContactBackfill,
     ChatService,

@@ -8,6 +8,7 @@ import { Ico } from '../AmoIcons'
 import { useT } from '../i18n'
 import BotBuilder, { TRIGGER_LABEL, emptyBot } from '../BotBuilder'
 import { DonoAvatar, openDono } from '../Dono'
+import KitobBotSection from '../KitobBotSection'
 import '../i18n/bots.ru.js'
 import '../bots.css'
 
@@ -86,6 +87,7 @@ export default function BotsPage() {
               </div>
             )}
         </div>
+        <KitobBotSection canEdit={canEdit} />
         <h2 className="ac-bots__h">{t('Sizning botlaringiz')}</h2>
         <div className="ac-bots__card">
           <div className="ac-bots__card-title">{t("Botlar ro'yxati")}</div>
