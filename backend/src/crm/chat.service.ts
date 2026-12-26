@@ -16,7 +16,7 @@ import type { TgExtra } from './telegram.client';
 
 export type ChatSendOpts = {
   buttons?: string[]; html?: boolean;
-  media?: { tur: 'video' | 'audio'; fileId: string; nom?: string; davomiylik?: number } | null;
+  media?: { tur: 'video' | 'audio' | 'photo'; fileId: string; nom?: string; davomiylik?: number } | null;
   urlButtons?: { text: string; url: string; webApp?: boolean }[]; keyboard?: string[];
 };
 
@@ -481,16 +481,18 @@ export class ChatService implements OnModuleInit, OnModuleDestroy {
   async sendMessage(leadId: string, text: string, user?: AuthUser, opts: ChatSendOpts = {}) {
     const lead = await this.prisma.lead.findUnique({ where: { id: leadId } });
     if (!lead) throw new NotFoundException({ error: 'NOT_FOUND', message: 'Lid topilmadi' });
-    const media = opts.media && opts.media.fileId && (opts.media.tur === 'video' || opts.media.tur === 'audio') ? opts.media : null;
+    const media = opts.media && opts.media.fileId && (opts.media.tur === 'video' || opts.media.tur === 'audio' || opts.media.tur === 'photo') ? opts.media : null;
+    // rasm: ko'rinadigan matn ≤1024 bo'lsa caption, aks holda rasm + alohida matn
+    const photoSplit = media?.tur === 'photo' && stripTags(String(text || '')).length > 1024;
     const html = !!opts.html;
     // video_note caption qo'llamaydi — matn yuborilmaydi; audio caption ≤1024
-    let rich = media?.tur === 'video' ? '' : String(text || '').slice(0, media ? 1024 : 4000);
+    let rich = media?.tur === 'video' ? '' : String(text || '').slice(0, media && !photoSplit ? 1024 : 4000);
     if (!rich.trim() && !media) throw new BadRequestException({ error: 'EMPTY', message: 'Bo`sh xabar' });
     rich = await this.shorten(rich, leadId);
     let body = html ? stripTags(rich) : rich; // lenta va boshqa kanallar uchun teglarsiz
     if (media) {
       const nom = String(media.nom || '').trim();
-      body = media.tur === 'video' ? `🎥 Yumaloq video: ${nom}`.trim() : `🎤 Audio: ${nom}${body.trim() ? `\n${body}` : ''}`.trim();
+      body = media.tur === 'video' ? `🎥 Yumaloq video: ${nom}`.trim() : media.tur === 'photo' ? `🖼 Rasm: ${nom}${body.trim() ? `\n${body}` : ''}`.trim() : `🎤 Audio: ${nom}${body.trim() ? `\n${body}` : ''}`.trim();
     }
 
     const target = await this.replyTarget(leadId);
@@ -512,7 +514,12 @@ export class ChatService implements OnModuleInit, OnModuleDestroy {
     if (!this.tg.enabled()) throw new ServiceUnavailableException({ error: 'TELEGRAM_DISABLED', message: 'Telegram sozlanmagan: TELEGRAM_BOT_TOKEN kerak' });
 
     const extra: TgExtra = { html, urlButtons, keyboard };
-    const res = !media ? await this.tg.sendMessage(lead.telegramChatId, rich, buttons, extra)
+    let res: { ok: boolean; messageId?: string; error?: string };
+    if (media?.tur === 'photo' && photoSplit) {
+      res = await this.tg.sendPhoto(lead.telegramChatId, media.fileId, '', [], { html });
+      if (res.ok) res = await this.tg.sendMessage(lead.telegramChatId, rich, buttons, extra);
+    } else res = !media ? await this.tg.sendMessage(lead.telegramChatId, rich, buttons, extra)
+      : media.tur === 'photo' ? await this.tg.sendPhoto(lead.telegramChatId, media.fileId, rich, buttons, extra)
       : media.tur === 'video' ? await this.tg.sendVideoNote(lead.telegramChatId, media.fileId, buttons, extra)
         : await this.tg.sendVoice(lead.telegramChatId, media.fileId, rich, buttons, extra);
     if (!res.ok) {

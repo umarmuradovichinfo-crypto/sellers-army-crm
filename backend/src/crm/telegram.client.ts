@@ -94,6 +94,13 @@ export class TelegramClient implements OnApplicationBootstrap {
     return this.post('sendVoice', { chat_id: chatId, voice: fileId, ...TelegramClient.markup(buttons, extra) }, cap ? { caption: cap } : {}, extra.html);
   }
 
+  async sendPhoto(chatId: string, fileId: string, caption: string, buttons?: string[], extra: TgExtra = {}): Promise<{ ok: boolean; messageId?: string; error?: string }> {
+    if (!this.enabled()) return { ok: false, error: 'TELEGRAM_DISABLED' };
+    const cap = String(caption || '').slice(0, 1024);
+    TelegramClient.testSink(chatId, cap, { method: 'sendPhoto', fileId });
+    return this.post('sendPhoto', { chat_id: chatId, photo: fileId, ...TelegramClient.markup(buttons, extra) }, cap ? { caption: cap } : {}, extra.html);
+  }
+
   /** reply_markup: reply → inline callback (sb:i), url → inline url / web_app, keyboard → pastki klaviatura (inline bo'lmasa). */
   private static markup(buttons?: string[], extra: TgExtra = {}): Record<string, unknown> {
     const inline: unknown[][] = (buttons || []).map((b, i) => [{ text: b.slice(0, 64), callback_data: `sb:${i}` }]);

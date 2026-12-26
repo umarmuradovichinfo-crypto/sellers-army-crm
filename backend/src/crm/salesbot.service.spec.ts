@@ -129,6 +129,26 @@ describe('ChatService.sendMessage → TelegramClient (Telegram API mock)', () =>
     expect(calls[0].body.parse_mode).toBe('HTML');
     expect(created[0].text.startsWith('🎤 Audio: Ovoz\nEshiting')).toBe(true);
   });
+  it('photo qisqa caption → bitta sendPhoto + caption + tugma', async () => {
+    await chat.sendMessage('L1', '<b>Salom</b> rasm', undefined, { html: true, buttons: ['Ha'], media: { tur: 'photo', fileId: 'PHOTO_FILE_ID_1', nom: 'Muqova' } });
+    expect(calls).toHaveLength(1);
+    expect(calls[0].url).toMatch(/\/sendPhoto$/);
+    expect(calls[0].body.photo).toBe('PHOTO_FILE_ID_1');
+    expect(calls[0].body.caption).toBe('<b>Salom</b> rasm');
+    expect(calls[0].body.reply_markup.inline_keyboard).toEqual([[{ text: 'Ha', callback_data: 'sb:0' }]]);
+    expect(created[0].text.startsWith('🖼 Rasm: Muqova\nSalom rasm')).toBe(true);
+  });
+  it('photo uzun matn → sendPhoto (captionsiz, tugmasiz) + sendMessage to\'liq matn + tugma', async () => {
+    const long = 'x'.repeat(2000);
+    await chat.sendMessage('L1', long, undefined, { buttons: ['Ha'], media: { tur: 'photo', fileId: 'PHOTO_FILE_ID_1', nom: 'Muqova' } });
+    expect(calls).toHaveLength(2);
+    expect(calls[0].url).toMatch(/\/sendPhoto$/);
+    expect(calls[0].body.caption).toBeUndefined();
+    expect(calls[0].body.reply_markup).toBeUndefined();
+    expect(calls[1].url).toMatch(/\/sendMessage$/);
+    expect(calls[1].body.text).toBe(long);
+    expect(calls[1].body.reply_markup.inline_keyboard).toEqual([[{ text: 'Ha', callback_data: 'sb:0' }]]);
+  });
   it('url tugma → inline url; webApp → web_app; reply → callback sb:i', async () => {
     await chat.sendMessage('L1', 'Salom', undefined, { buttons: ['Ha'], urlButtons: [{ text: 'Sayt', url: 'https://a.uz/' }, { text: 'App', url: 'https://b.uz/', webApp: true }] });
     expect(calls[0].body.reply_markup.inline_keyboard).toEqual([

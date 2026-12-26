@@ -6,7 +6,7 @@ import { api } from '../lib/apiClient'
 import { useApi } from '../lib/useApi'
 import { Ico } from './AmoIcons'
 import { useT } from './i18n'
-import { bars, mmss } from './tgMedia'
+import { bars, mmss, PhotoMsg } from './tgMedia'
 
 const STALE_MS = 30 * 60 * 1000
 const clone = (o) => JSON.parse(JSON.stringify(o))
@@ -51,6 +51,8 @@ function Bubble({ text, button, tur = 'matn', media }) {
     <div className="ac-kb-tg">
       {tur === 'video' ? (
         <div className="ac-kb-vnote"><span className="ac-kb-vnote__play" /><span className="ac-kb-vnote__dur">{dur}</span></div>
+      ) : tur === 'photo' ? (
+        <PhotoMsg media={media} caption={text} />
       ) : tur === 'audio' ? (
         <div className="ac-bb-pv-bot ac-kb-voice">
           <div className="ac-kb-voice__row">

@@ -7,7 +7,7 @@ import { useApi } from '../lib/useApi'
 import { Ico } from './AmoIcons'
 import { useT } from './i18n'
 import { useFilterMeta } from './filterState'
-import { VideoNote, VoiceNote, mmss } from './tgMedia'
+import { VideoNote, VoiceNote, PhotoMsg, mmss } from './tgMedia'
 
 export const TRIGGER_LABEL = { stage_enter: "Bosqichga o'tish", created_or_enter: "Yaratilganda va bosqichga o'tganda", lead_created: 'bots§Bitim yaratildi', message_in: 'Kiruvchi xabar' }
 export const emptyBot = () => ({ id: null, name: 'Salesbot', active: true, steps: [], startId: null, triggers: [] })
@@ -27,7 +27,7 @@ const NODE_W = 300
 // tugma turi: 'reply' (kind yo'q — eski xatti-harakat, javob kutadi), 'url' (inline URL / Mini App), 'keyboard' (pastki klaviatura) — oxirgi ikkisi javob kutmaydi
 const kindOf = (b) => (b?.kind === 'url' ? 'url' : b?.kind === 'keyboard' ? 'keyboard' : 'reply')
 const replyBtns = (s) => (s.buttons || []).filter((b) => kindOf(b) === 'reply')
-const HINT_MEDIA = "Yangi video yoki audio: @umbusinessbot ga o'z akkauntingizdan yumaloq video, ovozli xabar yoki video/audio fayl yuboring — bir daqiqada shu ro'yxatda chiqadi."
+const HINT_MEDIA = "Yangi video, audio yoki rasm: @umbusinessbot ga o'z akkauntingizdan yumaloq video, ovozli xabar, rasm yoki video/audio fayl yuboring — bir daqiqada shu ro'yxatda chiqadi."
 /** Telegram HTML (<b>, <i>) → React: qalin/kursiv; boshqa teglar matn bo'lib qoladi */
 export function renderHtml(text) {
   const out = []
@@ -159,13 +159,13 @@ function ActionEditor({ a, onChange, onRemove, meta, t }) {
 
 /** «Отправить сообщение» tanasi: ko'k pufak (matn + 🎤 / ◯ + qisqich) va punktir «+ Tugma / + URL / + Klaviatura» */
 function MessageBody({ s, set, media, port, portRow, t }) {
-  const [pick, setPick] = useState(null) // null | 'audio' | 'video'
+  const [pick, setPick] = useState(null) // null | 'audio' | 'video' | 'photo'
   const ta = useRef(null)
   const m = s.media || null
   const list = (media || []).filter((x) => x.tur === pick)
   const setBtn = (id, p) => set({ buttons: s.buttons.map((x) => (x.id === id ? { ...x, ...p } : x)) })
   const addBtn = (kind) => set({ buttons: [...(s.buttons || []), kind === 'reply' ? { id: rid(), label: '' } : { id: rid(), label: '', kind, ...(kind === 'url' ? { url: '', webApp: false } : {}) }] })
-  const choose = (x) => { set({ media: { tur: x.tur, id: x.id, fileId: x.file_id, nom: x.nom, davomiylik: x.davomiylik || 0 }, ...(x.tur === 'video' ? { text: '' } : {}) }); setPick(null) }
+  const choose = (x) => { set({ media: { tur: x.tur, id: x.id, fileId: x.file_id, nom: x.nom, davomiylik: x.davomiylik || 0, ...(x.url ? { url: x.url } : {}) }, ...(x.tur === 'video' ? { text: '' } : {}) }); setPick(null) }
   const wrap = (tag) => {
     const el = ta.current
     if (!el) return
@@ -178,12 +178,14 @@ function MessageBody({ s, set, media, port, portRow, t }) {
       <div className="ac-bb-bubble">
         {m?.tur === 'video' && <div className="ac-bb-bubble__media"><VideoNote media={m} size={200} /><div className="ac-bb-bubble__nom">{m.nom}</div></div>}
         {m?.tur === 'audio' && <div className="ac-bb-bubble__media"><VoiceNote media={m} /><div className="ac-bb-bubble__nom">{m.nom}</div></div>}
+        {m?.tur === 'photo' && <div className="ac-bb-bubble__media"><PhotoMsg media={m} /><div className="ac-bb-bubble__nom">{m.nom}</div></div>}
         {m?.tur !== 'video' && (
-          <textarea ref={ta} className="ac-bb-bubble__text" rows={m ? 2 : 3} placeholder={t(m?.tur === 'audio' ? 'Audio ostidagi matn' : 'Xabar matni ({{name}} — mijoz ismi)')} value={s.text || ''} onChange={(e) => set({ text: e.target.value })} />
+          <textarea ref={ta} className="ac-bb-bubble__text" rows={m ? 2 : 3} placeholder={t(m?.tur === 'audio' ? 'Audio ostidagi matn' : m?.tur === 'photo' ? 'Rasm ostidagi matn' : 'Xabar matni ({{name}} — mijoz ismi)')} value={s.text || ''} onChange={(e) => set({ text: e.target.value })} />
         )}
         <div className="ac-bb-bubble__tools">
           {m?.tur !== 'video' && <><button type="button" title="B" onClick={() => wrap('b')}><b>B</b></button><button type="button" title="I" onClick={() => wrap('i')}><i>I</i></button></>}
           <button type="button" className={m?.tur === 'audio' ? 'on' : ''} title={t('Audio tanlash')} onClick={() => setPick(pick === 'audio' ? null : 'audio')}>🎤</button>
+          <button type="button" className={m?.tur === 'photo' ? 'on' : ''} title={t('Rasm tanlash')} onClick={() => setPick(pick === 'photo' ? null : 'photo')}>🖼</button>
           <button type="button" className={m?.tur === 'video' ? 'on' : ''} title={t('Yumaloq video tanlash')} onClick={() => setPick(pick === 'video' ? null : 'video')}>◯</button>
           {m && <button type="button" title={t("Mediani olib tashlash")} onClick={() => set({ media: null })}><Ico name="close" size={10} /></button>}
         </div>
@@ -192,7 +194,7 @@ function MessageBody({ s, set, media, port, portRow, t }) {
         <div className="ac-bb-mpick">
           {list.map((x) => (
             <button type="button" key={x.id} disabled={!x.file_id} title={x.file_id ? '' : t("file_id yo'q — bot statistikasi yangilanishi kerak")} className={m?.id === x.id ? 'on' : ''} onClick={() => choose(x)}>
-              <span>{pick === 'video' ? '◯' : '🎤'}</span><span className="nm">{x.nom || x.id}</span><span className="du">{mmss(x.davomiylik)}</span>
+              <span>{pick === 'video' ? '◯' : pick === 'photo' ? '🖼' : '🎤'}</span><span className="nm">{x.nom || x.id}</span>{pick !== 'photo' && <span className="du">{mmss(x.davomiylik)}</span>}
             </button>
           ))}
           {!list.length && <div className="ac-bb-cap">{t(HINT_MEDIA)}</div>}
@@ -460,7 +462,8 @@ function Preview({ steps, startId, onClose, t }) {
           <div key={i} className="ac-bb-pv-msg">
             {m.media?.tur === 'video' && <VideoNote media={m.media} size={180} />}
             {m.media?.tur === 'audio' && <VoiceNote media={m.media} caption={m.bot ? renderHtml(m.bot) : null} />}
-            {m.media?.tur !== 'audio' && m.bot ? <div className="ac-bb-pv-bot">{renderHtml(m.bot)}</div> : null}
+            {m.media?.tur === 'photo' && <PhotoMsg media={m.media} caption={m.bot ? renderHtml(m.bot) : null} />}
+            {m.media?.tur !== 'audio' && m.media?.tur !== 'photo' && m.bot ? <div className="ac-bb-pv-bot">{renderHtml(m.bot)}</div> : null}
             {(m.btns?.length > 0 || m.urls?.length > 0) && (
               <div className="ac-bb-pv-btns ac-bb-pv-btns--inline">
                 {m.btns?.map((b) => <button key={b.id} onClick={() => reply(b.label)}>{b.label}</button>)}

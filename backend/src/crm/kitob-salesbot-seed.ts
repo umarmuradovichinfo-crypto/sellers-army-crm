@@ -44,7 +44,7 @@ export function buildKitobSteps(def: KitobBotDef, chain: any, stageKey: string, 
     let col = 2;
     for (const x of (chain.xabarlar as any[]).filter((m) => m.kun === kun)) {
       const step: any = { text: x.tur === 'video' ? '' : x.matn || '', html: true, buttons: [], wait: false, media: null };
-      if (x.tur === 'video' || x.tur === 'audio') {
+      if (x.tur === 'video' || x.tur === 'audio' || x.tur === 'photo') {
         const m = mediaList.find((r) => r?.id === x.media);
         if (!m?.file_id) throw new Error(`${chain.nomi}: ${kun}-kun media «${x.media}» uchun file_id topilmadi (stats.media)`);
         step.media = { tur: x.tur, id: m.id, fileId: String(m.file_id), nom: m.nom || '', davomiylik: Number(m.davomiylik) || 0 };

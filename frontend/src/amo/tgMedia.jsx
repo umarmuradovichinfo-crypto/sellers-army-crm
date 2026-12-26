@@ -20,6 +20,18 @@ export function VideoNote({ media, size = 200 }) {
   )
 }
 
+/** Telegram rasm pufagi: yuqori yumaloq rasm (url bo'lsa) yoki kulrang joy, ostida caption */
+export function PhotoMsg({ media, caption }) {
+  return (
+    <div className="ac-bb-pv-bot ac-kb-photo" style={{ padding: 0, overflow: 'hidden' }}>
+      {media?.url
+        ? <img src={media.url} alt={media.nom || ''} style={{ display: 'block', width: '100%', maxHeight: 220, objectFit: 'cover', borderRadius: '12px 12px 0 0' }} />
+        : <div style={{ height: 120, background: '#d9dde1', color: '#6b7280', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: 13, borderRadius: '12px 12px 0 0' }}><span style={{ fontSize: 24 }}>🖼</span><span>{media?.nom || ''}</span></div>}
+      {caption ? <div style={{ padding: '6px 10px' }}>{caption}</div> : null}
+    </div>
+  )
+}
+
 /** Telegram ovozli xabari: play, to'lqin, davomiylik + caption */
 export function VoiceNote({ media, caption }) {
   return (

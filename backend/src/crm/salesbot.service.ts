@@ -140,7 +140,7 @@ export class SalesbotService implements OnModuleInit {
       ids.add(s.id);
       if (s.type === 'message' && s.media) {
         const m = s.media;
-        if (!m || (m.tur !== 'video' && m.tur !== 'audio') || !MEDIA_FILE_ID.test(String(m.fileId || ''))) throw new BadRequestException({ error: 'BAD_MEDIA', message: "Xabar medias noto'g'ri (tur video/audio va fileId kerak)" });
+        if (!m || (m.tur !== 'video' && m.tur !== 'audio' && m.tur !== 'photo') || !MEDIA_FILE_ID.test(String(m.fileId || ''))) throw new BadRequestException({ error: 'BAD_MEDIA', message: "Xabar medias noto'g'ri (tur video/audio/photo va fileId kerak)" });
       }
       if (s.type === 'pause' && s.unit === 'until') {
         const days = Number(s.days); const hour = Number(s.hour);
@@ -308,7 +308,7 @@ export class SalesbotService implements OnModuleInit {
         const btns = all.filter((b) => btnKind(b) === 'reply');
         const urlButtons = all.filter((b) => btnKind(b) === 'url' && /^https?:\/\//i.test(String(b.url || ''))).map((b) => ({ text: String(b.label), url: String(b.url), webApp: !!b.webApp }));
         const keyboard = all.filter((b) => btnKind(b) === 'keyboard').map((b) => String(b.label));
-        const media = step.media && step.media.fileId && (step.media.tur === 'video' || step.media.tur === 'audio') ? step.media : null;
+        const media = step.media && step.media.fileId && (step.media.tur === 'video' || step.media.tur === 'audio' || step.media.tur === 'photo') ? step.media : null;
         const text = media?.tur === 'video' ? '' : await this.render(String(step.text || ''), leadId, vars);
         const html = step.html === true || /<\/?(b|i)>/i.test(text);
         await this.say(leadId, text, botName, { buttons: btns.map((b) => String(b.label)), urlButtons, keyboard, media, html });
