@@ -117,7 +117,8 @@ export default function BotsPage() {
                 <tr key={b.id} className={b.active ? '' : 'off'}>
                   <td className="ac-chk"><input type="checkbox" className="ac-check" checked={sel.has(b.id)} onChange={() => setSel((s) => { const n = new Set(s); n.has(b.id) ? n.delete(b.id) : n.add(b.id); return n })} /></td>
                   <td><a className="ac-bots__name" onClick={() => openBot(b.id)}>{b.name}</a></td>
-                  <td>{b.triggers.map((x, i) => <span key={i} className="ac-bots__chip">{t(TRIGGER_LABEL[x.type] || x.type)}</span>)}</td>
+                  <td>{b.triggers.map((x, i) => <span key={i} className="ac-bots__chip">{t(TRIGGER_LABEL[x.type] || x.type)}</span>)}
+                    {(b.linked || []).map((l) => <span key={l.automationId} className="ac-bots__chip" title={`${l.pipelineName || ''} → ${l.stageName || ''}`}>{t(TRIGGER_LABEL[l.trigger] || l.trigger)}{l.stageName ? `: ${l.stageName}` : ''}</span>)}</td>
                   <td className="num">{b.stats?.total ? `${b.stats.conversion}%` : '—'}</td>
                   <td className="num">{b.stats?.total || '—'}</td>
                   <td className="num">{b.stats?.active || '—'}</td>

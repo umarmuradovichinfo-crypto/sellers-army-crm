@@ -47,7 +47,7 @@ describe('KitobBotService.migrateSalesbots', () => {
     expect(db.bots).toHaveLength(2);
     expect(db.bots.every((b: any) => b.active === false && b.triggersJson === '[]')).toBe(true);
     expect(db.autos).toHaveLength(2);
-    expect(db.autos[0]).toMatchObject({ name: 'Salesbot: Kitob olmaganlar: 3 kunlik eslatma', pipelineId: 'P1', trigger: 'stage_enter', stageKey: 'st_new', active: true });
+    expect(db.autos[0]).toMatchObject({ name: 'Salesbot: Kitob olmaganlar: 3 kunlik eslatma', pipelineId: 'P1', trigger: 'created_or_enter', stageKey: 'st_new', active: true });
     expect(db.autos[1]).toMatchObject({ stageKey: 'st_paid' });
     expect(JSON.parse(db.autos[0].actionsJson)).toEqual([{ type: 'run_bot', botId: db.bots[0].id, botName: db.bots[0].name }]);
     const ids = db.bots.map((b: any) => b.id);
@@ -78,11 +78,11 @@ describe('buildKitobSteps', () => {
     expect(p).toMatchObject({ type: 'pause', unit: 'until', days: 1, hour: 10 });
     const c = byId.get(p.next)!;
     expect(c.branches[0].rules).toEqual([{ field: 'stage', op: 'eq', value: 'st_new' }]);
-    expect(c.elseNext).toBe('stop');
+    expect(c.elseNext).toBe('stop1');
     const m = byId.get(c.branches[0].next)!;
     expect(m.buttons[0]).toMatchObject({ kind: 'url', label: 'Kitobni buyurtma qilish', url: 'https://www.umarmuradovich.uz/', webApp: true });
     expect(m.html).toBe(true);
-    expect(steps.find((s) => s.id === 'stop')!.type).toBe('stop');
+    expect(steps.find((s) => s.id === 'stop1')!.type).toBe('stop');
   });
   it('mentorlik: bir kunda 2 xabar ketma-ket (pauzasiz), kun 3 → pauza days=2, keyboard tugma, media fileId', () => {
     const { steps } = buildKitobSteps(KITOB_BOTS[1], config().zanjirlar[1], 'st_paid', stats.media);
@@ -99,6 +99,9 @@ describe('buildKitobSteps', () => {
     // joylashuv: bir qatordagi qadamlar chapdan o'ngga
     const row0 = steps.filter((s) => s.y === steps[0].y).map((s) => s.x);
     expect(row0).toEqual([...row0].sort((a, b) => a - b));
+    expect(steps[0].x).toBe(380);
+    expect(steps.every((s) => s.x >= 380)).toBe(true);
+    expect(steps.filter((s) => s.type === 'stop')).toHaveLength(2);
   });
   it('media file_id bo\'lmasa xato', () => {
     expect(() => buildKitobSteps(KITOB_BOTS[1], config().zanjirlar[1], 'k', [])).toThrow(/file_id/);

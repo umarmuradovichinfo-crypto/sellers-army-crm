@@ -10,9 +10,10 @@ export const KITOB_BOTS: KitobBotDef[] = [
 ];
 
 const COL_W = 340;
-const ROW_H = 430;
-const X0 = 40;
-const Y0 = 260;
+const ROW_H = 360;
+const X0 = 380; // START pilyulasi (x=380) tagida
+const Y0 = 190;
+const STOP_DY = 170; // «Botni to'xtatish» — Shart kartasi tagida
 
 /**
  * Har kun: Pauza(until) → Shart → Xabar(lar). Bir kunda bir nechta xabar — ketma-ket xabar qadamlari (pauzasiz).
@@ -27,16 +28,16 @@ export function buildKitobSteps(def: KitobBotDef, chain: any, stageKey: string, 
   };
   const days = [...new Set<number>((chain.xabarlar as any[]).map((x) => x.kun))].sort((a, b) => a - b);
   const heads: any[] = [];
-  const stopStep = { id: 'stop', type: 'stop', x: X0, y: Y0 + days.length * ROW_H };
   let prevTail: any = null;
   let prevKun = 0;
   days.forEach((kun, row) => {
     const pause = mk('pause', 0, row, { unit: 'until', days: row === 0 ? 1 : Math.max(1, kun - prevKun), hour: chain.soat });
     const cond = mk('condition', 1, row, {
       branches: [{ id: `c${row + 1}`, rules: [def.kind === 'stage' ? { field: 'stage', op: 'eq', value: stageKey } : { field: 'tag', op: 'ne', value: DIAG_TAG }], next: null }],
-      elseNext: 'stop',
+      elseNext: `stop${row + 1}`,
     });
     pause.next = cond.id;
+    steps.push({ id: `stop${row + 1}`, type: 'stop', x: X0 + COL_W, y: Y0 + row * ROW_H + STOP_DY });
     if (prevTail) prevTail.next = pause.id;
     heads.push(pause);
     let tail: any = null;
@@ -60,6 +61,5 @@ export function buildKitobSteps(def: KitobBotDef, chain: any, stageKey: string, 
     prevTail = tail;
     prevKun = kun;
   });
-  steps.push(stopStep);
   return { steps, startId: heads[0]?.id || null };
 }

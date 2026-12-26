@@ -101,13 +101,34 @@ export class SalesbotService implements OnModuleInit {
       if (r.state === 'done') s.done += r._count._all;
       st.set(r.botId, s);
     }
-    return { bots: bots.map((b) => this.view(b, st.get(b.id) || { total: 0, active: 0, done: 0 })) };
+    const linked = await this.linkedMap();
+    return { bots: bots.map((b) => ({ ...this.view(b, st.get(b.id) || { total: 0, active: 0, done: 0 }), linked: linked.get(b.id) || [] })) };
   }
 
   async get(id: string) {
     const b = await this.prisma.salesbot.findUnique({ where: { id } });
     if (!b) throw new NotFoundException({ error: 'NOT_FOUND', message: 'Bot topilmadi' });
-    return { bot: this.view(b) };
+    return { bot: { ...this.view(b), linked: (await this.linkedMap()).get(id) || [] } };
+  }
+
+  /** Faol avtomatlashtirishlar (run_bot) → botId bo'yicha bog'langan triggerlar (amoCRM «Переход в этап») */
+  private async linkedMap() {
+    const out = new Map<string, any[]>();
+    const autos = await this.prisma.automation.findMany({ where: { active: true }, orderBy: { order: 'asc' } });
+    const withBot = autos.filter((a: any) => /run_bot/.test(a.actionsJson || ''));
+    if (!withBot.length) return out;
+    const [stages, pipes] = await Promise.all([this.prisma.crmStage.findMany(), this.prisma.crmPipeline.findMany()]);
+    const sn = new Map<string, string>(stages.map((x: any) => [x.key, x.name] as [string, string]));
+    const pn = new Map<string, string>(pipes.map((x: any) => [x.id, x.name] as [string, string]));
+    for (const a of withBot) {
+      for (const act of parse<any[]>(a.actionsJson, [])) {
+        if (act?.type !== 'run_bot' || !act.botId) continue;
+        const l = out.get(String(act.botId)) || [];
+        l.push({ automationId: a.id, pipelineId: a.pipelineId || null, pipelineName: (a.pipelineId && pn.get(a.pipelineId)) || '', stageKey: a.stageKey || null, stageName: (a.stageKey && sn.get(a.stageKey)) || '', trigger: a.trigger });
+        out.set(String(act.botId), l);
+      }
+    }
+    return out;
   }
 
   private clean(dto: any) {

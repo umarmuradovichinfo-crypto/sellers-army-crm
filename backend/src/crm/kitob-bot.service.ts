@@ -155,8 +155,8 @@ export class KitobBotService {
       const actionsJson = JSON.stringify([{ type: 'run_bot', botId: botRow.id, botName: def.name }]);
       const aExist = await this.prisma.automation.findFirst({ where: { name: autoName }, orderBy: { createdAt: 'asc' } });
       const auto = aExist
-        ? await this.prisma.automation.update({ where: { id: aExist.id }, data: { pipelineId: pipe.id, trigger: 'stage_enter', stageKey: stage.key, actionsJson } })
-        : await this.prisma.automation.create({ data: { name: autoName, pipelineId: pipe.id, trigger: 'stage_enter', stageKey: stage.key, actionsJson, active: true, order: (await this.prisma.automation.count()) + 1 } });
+        ? await this.prisma.automation.update({ where: { id: aExist.id }, data: { pipelineId: pipe.id, trigger: 'created_or_enter', stageKey: stage.key, actionsJson } })
+        : await this.prisma.automation.create({ data: { name: autoName, pipelineId: pipe.id, trigger: 'created_or_enter', stageKey: stage.key, actionsJson, active: true, order: (await this.prisma.automation.count()) + 1 } });
       out.push({ bot: def.name, botId: botRow.id, automationId: auto.id, created: !exist });
     }
     return { ok: true, bots: out };

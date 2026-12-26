@@ -9,7 +9,7 @@ import { useT } from './i18n'
 import { useFilterMeta } from './filterState'
 import { VideoNote, VoiceNote, mmss } from './tgMedia'
 
-export const TRIGGER_LABEL = { stage_enter: "Bosqichga o'tish", lead_created: 'bots§Bitim yaratildi', message_in: 'Kiruvchi xabar' }
+export const TRIGGER_LABEL = { stage_enter: "Bosqichga o'tish", created_or_enter: "Yaratilganda va bosqichga o'tganda", lead_created: 'bots§Bitim yaratildi', message_in: 'Kiruvchi xabar' }
 export const emptyBot = () => ({ id: null, name: 'Salesbot', active: true, steps: [], startId: null, triggers: [] })
 
 // amoCRM «Следующий шаг» tartibida
@@ -648,6 +648,9 @@ export default function BotBuilder({ bot, canEdit, onClose }) {
               {triggers.map((tr, i) => (
                 <span key={i} className="ac-bots__chip">{t(TRIGGER_LABEL[tr.type])}{tr.type === 'stage_enter' && tr.stageKey ? `: ${meta.pipes.flatMap((p) => p.stages).find((s) => s.key === tr.stageKey)?.name || ''}` : ''}
                   {canEdit && <i onClick={() => { dirty.current = true; setTriggers(triggers.filter((_, j) => j !== i)) }}>×</i>}</span>
+              ))}
+              {(bot.linked || []).map((l) => (
+                <span key={l.automationId} className="ac-bots__chip" title={`${l.pipelineName || ''} → ${l.stageName || ''}`}>{t(TRIGGER_LABEL[l.trigger] || l.trigger)}{l.stageName ? `: ${l.stageName}` : ''}</span>
               ))}
             </div>
             {canEdit && (trigAdd ? (
