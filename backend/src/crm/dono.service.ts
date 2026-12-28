@@ -79,10 +79,13 @@ export class DonoService {
 
   constructor(private readonly prisma: PrismaService, private readonly crm: CrmService, private readonly rights: RightsService) {}
 
-  configured() { return !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN); }
+  /** API kaliti bormi (kalit ustun). Bo'lmasa — Claude obunasi (CLAUDE_CODE_OAUTH_TOKEN, `claude setup-token`). */
+  private hasKey() { return !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN); }
+  private useSubscription() { return !this.hasKey() && !!process.env.CLAUDE_CODE_OAUTH_TOKEN; }
+  configured() { return this.hasKey() || this.useSubscription(); }
 
   private api() {
-    if (!this.configured()) throw new ServiceUnavailableException({ error: 'DONO_NOT_CONFIGURED', message: "Dono sozlanmagan: serverda ANTHROPIC_API_KEY o'rnatilmagan" });
+    if (!this.configured()) throw new ServiceUnavailableException({ error: 'DONO_NOT_CONFIGURED', message: "Dono sozlanmagan: serverda ANTHROPIC_API_KEY yoki CLAUDE_CODE_OAUTH_TOKEN o'rnatilmagan" });
     return (this.client ??= new Anthropic());
   }
 
@@ -106,7 +109,7 @@ export class DonoService {
   }
 
   async chat(dto: { messages?: ChatMsg[]; leadId?: string }, user: AuthUser) {
-    const client = this.api();
+    if (!this.configured()) this.api();
     const history = (Array.isArray(dto?.messages) ? dto.messages : [])
       .filter((m) => (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string' && m.content.trim())
       .slice(-20)
@@ -126,6 +129,12 @@ export class DonoService {
     if (dto.leadId) touched.add(dto.leadId);
     let reply = '';
     const usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
+    if (this.useSubscription()) {
+      reply = await this.chatViaSubscription(history, ctx, user, actions, touched, usage);
+      await this.bumpStats(touched, usage).catch(() => null);
+      return { reply, actions };
+    }
+    const client = this.api();
     for (let turn = 0; turn < MAX_TURNS; turn++) {
       let res: Anthropic.Beta.BetaMessage;
       try {
@@ -167,6 +176,84 @@ export class DonoService {
     }
     await this.bumpStats(touched, usage).catch(() => null);
     return { reply, actions };
+  }
+
+  /**
+   * Claude obunasi orqali (Claude Agent SDK, CLAUDE_CODE_OAUTH_TOKEN): o'sha tizim prompti va o'sha 7 vosita
+   * (in-process MCP), Claude Code'ning o'z vositalari (fayl, terminal, veb) o'chirilgan.
+   */
+  private async chatViaSubscription(history: ChatMsg[], ctx: string, user: AuthUser,
+    actions: { type: string; leadId?: string; text: string }[], touched: Set<string>, usage: { input: number; output: number; cacheRead: number; cacheWrite: number }) {
+    // ESM paket: CommonJS build'da require'ga aylanmasligi uchun dinamik import
+    const sdk: any = await (new Function('m', 'return import(m)'))('@anthropic-ai/claude-agent-sdk');
+    const { z } = await (new Function('m', 'return import(m)'))('zod');
+    const run = (name: string) => async (args: Record<string, any>) => {
+      try {
+        const out = await this.runTool(name, args || {}, user, actions, touched);
+        return { content: [{ type: 'text', text: JSON.stringify(out).slice(0, 30000) }] };
+      } catch (e: any) {
+        return { content: [{ type: 'text', text: String(e?.response?.message || e?.message || 'xato') }], isError: true };
+      }
+    };
+    const shapes: Record<string, any> = {
+      get_lead: { leadId: z.string() },
+      search_leads: { query: z.string() },
+      list_tasks: { scope: z.enum(['today', 'overdue', 'open']) },
+      create_task: { leadId: z.string(), title: z.string(), dueDate: z.string(), type: z.enum(['call', 'meeting', 'message', 'task']) },
+      add_note: { leadId: z.string(), text: z.string() },
+      pipeline_summary: {},
+      unanswered_chats: {},
+    };
+    const server = sdk.createSdkMcpServer({
+      name: 'crm', version: '1.0.0',
+      tools: TOOLS.map((t) => sdk.tool(t.name, t.description || '', shapes[t.name] || {}, run(t.name))),
+    });
+    // oldingi suhbat — matn sifatida (SDK bitta prompt oladi)
+    const past = history.slice(0, -1).map((m) => `${m.role === 'user' ? 'Foydalanuvchi' : 'Dono'}: ${m.content}`).join('\n\n');
+    const last = history[history.length - 1].content;
+    const prompt = (past ? `<oldingi_suhbat>\n${past}\n</oldingi_suhbat>\n\n` : '') + `${ctx}\n\n${last}`;
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), 120_000);
+    let text = '';
+    try {
+      for await (const m of sdk.query({
+        prompt,
+        options: {
+          systemPrompt: SYSTEM,
+          model: process.env.DONO_SUB_MODEL || MODEL,
+          tools: [],
+          mcpServers: { crm: server },
+          allowedTools: TOOLS.map((t) => `mcp__crm__${t.name}`),
+          strictMcpConfig: true,
+          settingSources: [],
+          persistSession: false,
+          maxTurns: MAX_TURNS,
+          cwd: require('os').tmpdir(),
+          abortController: abort,
+          stderr: (d: string) => this.log.debug(d.slice(0, 300)),
+        },
+      })) {
+        if (m?.type !== 'result') continue;
+        const u = m.usage || {};
+        usage.input += u.input_tokens || 0; usage.output += u.output_tokens || 0;
+        usage.cacheRead += u.cache_read_input_tokens || 0; usage.cacheWrite += u.cache_creation_input_tokens || 0;
+        if (m.subtype === 'success' && !m.is_error) text = String(m.result || '').trim();
+        else {
+          this.log.warn(`Obuna: ${m.subtype} ${String(m.result || (m.errors || []).join('; ')).slice(0, 300)}`);
+          const msg = String(m.result || '');
+          if (/limit|rate|usage/i.test(msg)) throw new ServiceUnavailableException({ error: 'DONO_RATE', message: "Dono: obuna limiti tugadi, keyinroq urinib ko'ring" });
+          if (/auth|login|token|401/i.test(msg)) throw new ServiceUnavailableException({ error: 'DONO_AUTH', message: "Dono: Claude obuna tokeni yaroqsiz" });
+          if (m.subtype !== 'error_max_turns') throw new ServiceUnavailableException({ error: 'DONO_API', message: 'Dono vaqtincha ishlamayapti' });
+        }
+      }
+    } catch (e: any) {
+      if (e instanceof ServiceUnavailableException) throw e;
+      this.log.warn(`Obuna xatosi: ${String(e?.message || e).slice(0, 300)}`);
+      throw new ServiceUnavailableException({ error: 'DONO_API', message: abort.signal.aborted ? 'Dono javob bermadi (vaqt tugadi)' : 'Dono vaqtincha ishlamayapti' });
+    } finally {
+      clearTimeout(timer);
+    }
+    return text || "Kechirasiz, javob tayyorlay olmadim.";
   }
 
   private async runTool(name: string, input: Record<string, any>, user: AuthUser, actions: { type: string; leadId?: string; text: string }[], touched: Set<string>) {
