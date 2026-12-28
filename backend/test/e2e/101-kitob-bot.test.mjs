@@ -40,7 +40,8 @@ describe('Kitob bot zanjirlari', () => {
     const r = await ok('PUT', '/crm/kitob-bot/config', c, tok);
     const z = r.config.zanjirlar[0];
     assert.equal(z.nomi, 'Yangi nom');
-    assert.deepEqual(z.xabarlar, [{ kun: 1, matn: 'bir' }, { kun: 2, matn: 'ikki' }, { kun: 5, matn: 'besh' }]);
+    assert.deepEqual(z.xabarlar.map(({ kun, matn }) => ({ kun, matn })), [{ kun: 1, matn: 'bir' }, { kun: 2, matn: 'ikki' }, { kun: 5, matn: 'besh' }]);
+    assert.ok(z.xabarlar.every((m) => m.x === undefined && m.tur === 'matn' && m.tugma === true), 'noma`lum kalit tashlanadi, standart tur/tugma qo`yiladi');
     assert.equal(z.boshqa, undefined);
     assert.equal(r.config.foo, undefined);
     assert.deepEqual(r.config.ariza.savollar[0].opts, ['a', 'b']);

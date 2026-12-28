@@ -171,7 +171,7 @@ describe('AI-menejer: API, navbat, lenta, limit, huquqlar, tozalash', () => {
     const rec = o.rec === undefined ? randomUUID() : o.rec;
     if (rec && o.file !== false) { mkdirSync(REC, { recursive: true }); writeFileSync(join(REC, `${rec}.wav`), wav(2, o.text || '')); files.push(join(REC, `${rec}.wav`)); }
     const cols = { id, phone: o.phone || `99890${String(Math.floor(Math.random() * 1e7)).padStart(7, '0')}`, direction: o.direction || 'in', status: o.status || 'completed', durationSec: o.talk ?? 60, talkSec: o.talk ?? 60, recordUrl: rec ? `own:${rec}` : null, leadId: o.leadId ?? null, userId: o.userId ?? null, rating: o.rating ?? null };
-    psql(`INSERT INTO call_logs (id, phone, direction, status, "durationSec", "talkSec", "recordUrl", "leadId", "userId", rating, "startedAt") VALUES (${q(cols.id)}, ${q(cols.phone)}, ${q(cols.direction)}, ${q(cols.status)}, ${cols.durationSec}, ${cols.talkSec}, ${cols.recordUrl ? q(cols.recordUrl) : 'NULL'}, ${cols.leadId ? q(cols.leadId) : 'NULL'}, ${cols.userId ? q(cols.userId) : 'NULL'}, ${cols.rating ?? 'NULL'}, now())`);
+    psql(`INSERT INTO call_logs (id, phone, direction, status, "durationSec", "talkSec", "recordUrl", "leadId", "userId", rating, "startedAt") VALUES (${q(cols.id)}, ${q(cols.phone)}, ${q(cols.direction)}, ${q(cols.status)}, ${cols.durationSec}, ${cols.talkSec}, ${cols.recordUrl ? q(cols.recordUrl) : 'NULL'}, ${cols.leadId ? q(cols.leadId) : 'NULL'}, ${cols.userId ? q(cols.userId) : 'NULL'}, ${cols.rating ?? 'NULL'}, (now() AT TIME ZONE 'UTC'))`);
     return id;
   };
   const aiNotes = (leadId) => Number(psql(`SELECT count(*) FROM crm_activities WHERE "leadId" = ${q(leadId)} AND type = 'note' AND text LIKE 'AI xulosa%'`));
