@@ -7,6 +7,7 @@ import { ActivityService } from './activity.service';
 import { CrmAnalyticsController } from './analytics.controller';
 import { DashboardController } from './dashboard.controller';
 import { DonoController } from './dono.controller';
+import { AiropController } from './airop.controller';
 import { DonoService } from './dono.service';
 import { SalesbotController } from './salesbot.controller';
 import { SalesbotService } from './salesbot.service';
@@ -51,6 +52,7 @@ import { LeadContactBackfill } from './lead-contact.util';
     DashboardController,
     SalesbotController,
     DonoController,
+    AiropController,
     ContactsController,
     NotificationController,
     CrmFormsController,

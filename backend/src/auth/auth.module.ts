@@ -1,3 +1,5 @@
+import { ApiKeysController } from './api-keys.controller';
+import { ApiKeysService } from './api-keys.service';
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { PassportModule } from '@nestjs/passport';
@@ -13,8 +15,8 @@ import { JwtStrategy } from './strategies/jwt.strategy';
 
 @Module({
   imports: [PassportModule, JwtModule.register({}), CrmModule],
-  controllers: [AuthController],
-  providers: [AuthService, JwtStrategy, PermissionsSyncService, PasswordResetService, Mailer, TotpService],
-  exports: [AuthService, TotpService],
+  controllers: [ApiKeysController, AuthController],
+  providers: [ApiKeysService, AuthService, JwtStrategy, PermissionsSyncService, PasswordResetService, Mailer, TotpService],
+  exports: [ApiKeysService, AuthService, TotpService],
 })
 export class AuthModule {}

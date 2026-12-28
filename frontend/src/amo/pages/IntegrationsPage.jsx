@@ -12,6 +12,7 @@ import IntegrationsPbx from './IntegrationsPbx'
 import IntegrationsFacebook from './IntegrationsFacebook'
 import IntegrationsTelegram from './IntegrationsTelegram'
 import IntegrationsForms from './IntegrationsForms'
+import IntegrationsAirop from './IntegrationsAirop'
 import '../i18n/settings.ru'
 import '../settings.css'
 
@@ -20,6 +21,7 @@ const TABS = [
   { key: 'chats', label: 'Chatlar va messenjerlar' },
   { key: 'phone', label: 'Telefoniya' },
   { key: 'site', label: 'Saytga integratsiya' },
+  { key: 'ai', label: 'AI va tahlil' },
 ]
 
 const CARDS = [
@@ -35,6 +37,8 @@ const CARDS = [
     desc: "Telegram bot orqali mijozlar bilan imBox'da yozishing." },
   { key: 'forms', tab: 'site', name: 'Lid formalari', cat: 'Saytga integratsiya', color: '#8cc051', icon: 'list',
     desc: "Saytga joylanadigan formalar: to'ldirilganda CRM'ga lid bo'lib tushadi." },
+  { key: 'airop', tab: 'ai', name: 'AI ROP', cat: 'AI va tahlil', color: '#203d49', icon: 'ai',
+    desc: "Sotuv bo'limi rahbari AI: voronka, chat va qo'ng'iroqlar tahlili, menejerlarga vazifa. Kompyuteringizda ishlaydi." },
 ]
 
 const HOOK_EVENTS = [
@@ -113,6 +117,8 @@ export default function IntegrationsPage() {
   const cFb = useApi(() => facebookService.getConfig(), [], 'amo:int:facebook')
   const cTg = useApi(() => crmService.chatStatus(), [], 'amo:int:telegram')
   const cForms = useApi(() => crmService.listForms(), [], 'amo:int:forms')
+  const cAi = useApi(() => (canHooks ? api.get('/settings/api-keys') : Promise.resolve([])), [], 'amo:int:airop')
+  useEffect(() => { if (Array.isArray(cAi.data)) setOn('airop')(cAi.data.length > 0) }, [cAi.data]) // eslint-disable-line
   useEffect(() => { if (cPbx.data) setOn('pbx')(!!cPbx.data.enabled) }, [cPbx.data]) // eslint-disable-line
   useEffect(() => {
     const c = cFb.data
@@ -172,6 +178,7 @@ export default function IntegrationsPage() {
               onStatus={(v) => { setOn(card.key)(v); if (card.key !== 'instagram') { setOn('facebook')(v); setOn('messenger')(v) } }} />
           )}
           {card.key === 'telegram' && <IntegrationsTelegram onStatus={setOn('telegram')} />}
+          {card.key === 'airop' && <IntegrationsAirop onStatus={setOn('airop')} />}
           {card.key === 'forms' && <IntegrationsForms stages={stages} members={members} onStatus={setOn('forms')} />}
         </WidgetModal>
       )}
