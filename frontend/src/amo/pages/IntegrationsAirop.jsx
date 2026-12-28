@@ -46,7 +46,8 @@ export default function IntegrationsAirop({ onStatus }) {
         </table>
       )}
       {err && <div className="ac-set-err" style={{ marginBottom: 10 }}>{err}</div>}
-      <button className="ac-btn ac-btn--blue" disabled={busy} onClick={create}>{t('Kalit yaratish')}</button>
+      <a className="ac-btn ac-btn--blue" href="/airop" style={{ marginRight: 8 }}>{t('Bir bosishda ulash va ochish')}</a>
+      <button className="ac-btn" disabled={busy} onClick={create}>{t('Kalit yaratish (qo\'lda)')}</button>
     </div>
   )
 }

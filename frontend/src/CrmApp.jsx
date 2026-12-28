@@ -37,6 +37,7 @@ const CompanyCard = lazy(() => import('./amo/pages/CompanyCard'))
 const SettingsPage = lazy(() => import('./amo/pages/SettingsPage'))
 const ProfilePage = lazy(() => import('./amo/pages/ProfilePage'))
 const IntegrationsPage = lazy(() => import('./amo/pages/IntegrationsPage'))
+const AiropPage = lazy(() => import('./amo/pages/AiropPage'))
 const BotsPage = lazy(() => import('./amo/pages/BotsPage'))
 const ProductsPage = lazy(() => import('./amo/pages/ProductsPage'))
 const PbxRoutes = lazy(() => import('./amo/pbx/PbxRoutes'))
@@ -151,6 +152,8 @@ function CrmShell() {
           <Route path="/settings/pipelines/:pipelineId" element={<PipelineSetupPage />} />
           <Route path="/settings/fields/:entity" element={<FieldsSetupPage />} />
           <Route path="/integrations" element={<IntegrationsPage />} />
+          <Route path="/airop" element={<AiropPage />} />
+          <Route path="/airop/ulash" element={<AiropPage />} />
           <Route path="/bots" element={<BotsPage />} />
           {/* Eski manzillar (amoCRM nomlari va birinchi versiya) → yangilari */}
           <Route path="/todo/*" element={<Redir to="/tasks/:*" />} />

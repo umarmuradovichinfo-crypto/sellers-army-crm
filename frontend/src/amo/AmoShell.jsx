@@ -29,6 +29,7 @@ export const NAV = [
   { key: 'stats', to: '/stats', title: 'Analitika', icon: 'stats', match: ['/stats', '/events'] },
   { key: 'unit', to: '/unit-economics', title: 'Unit-ekonomika', icon: 'unit' },
   { key: 'pbx', to: '/pbx/calls', title: 'Telefoniya', icon: 'pbx', match: ['/pbx'] },
+  { key: 'airop', to: '/airop', title: 'AI ROP', icon: 'airop' },
   { key: 'market', to: '/integrations', title: 'Market', icon: 'market' },
   { key: 'settings', to: '/settings/general', title: 'Sozlamalar', icon: 'settings' },
 ]

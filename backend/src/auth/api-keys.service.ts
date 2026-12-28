@@ -14,6 +14,8 @@ const PREFIX = 'kvk_';
 @Injectable()
 export class ApiKeysService {
   private cache: { at: number; rows: KeyRow[] } | null = null;
+  /** AiROP ulash: bir martalik kod -> yangi kalit (2 daqiqa, faqat xotirada, bir marta almashtiriladi). */
+  private codes = new Map<string, { keyId: string; key: string; exp: number }>();
   constructor(private readonly prisma: PrismaService) {}
 
   private sha(s: string) { return createHash('sha256').update(s).digest('hex'); }
@@ -42,6 +44,27 @@ export class ApiKeysService {
     const row: KeyRow = { id: randomBytes(6).toString('hex'), name: String(name || 'API kalit').slice(0, 60), hash: this.sha(plain), userId, createdAt: new Date().toISOString(), lastUsedAt: null };
     await this.save([...(await this.rows()), row]);
     return { id: row.id, name: row.name, key: plain };
+  }
+
+  /** Foydalanuvchi CRM'da «Ruxsat berish» ni bosdi: kalit yaratiladi, AiROP'ga faqat bir martalik kod qaytadi. */
+  async aiRopCode(userId: string) {
+    const now = Date.now();
+    for (const [c, v] of this.codes) if (v.exp < now) this.codes.delete(c);
+    const k = await this.create('AI ROP', userId);
+    const code = randomBytes(24).toString('base64url');
+    this.codes.set(code, { keyId: k.id, key: k.key, exp: now + 120_000 });
+    return code;
+  }
+
+  /** AiROP serveri kodni kalitga almashtiradi (bir marta). Muvaffaqiyatda eski «AI ROP» kalitlari bekor qilinadi. */
+  async aiRopExchange(code: string): Promise<string | null> {
+    if (typeof code !== 'string' || code.length < 20 || code.length > 64) return null;
+    const v = this.codes.get(code);
+    this.codes.delete(code);
+    if (!v || v.exp < Date.now()) return null;
+    const rows = await this.rows();
+    await this.save(rows.filter((r) => r.id === v.keyId || r.name !== 'AI ROP'));
+    return v.key;
   }
 
   async revoke(id: string) {

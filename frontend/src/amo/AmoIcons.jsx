@@ -74,6 +74,12 @@ const NAV = {
       <path d="M15 11V8M12.5 15h.01M17.5 15h.01" {...S} stroke={on ? '#1b3446' : 'currentColor'} strokeWidth="2" />
     </>
   ),
+  airop: (on) => (
+    <>
+      <circle cx="15" cy="15" r="12" {...S} fill={on ? '#D4F55C' : 'none'} stroke={on ? '#D4F55C' : 'currentColor'} />
+      <path d="M10 20v-4M13.5 20v-7M17 20v-5M20.5 20v-9" {...S} stroke={on ? '#1B1F0A' : 'currentColor'} strokeWidth="2.2" />
+    </>
+  ),
   market: (on) => (
     <>
       <circle cx="13" cy="17" r="9" {...S} fill={on ? '#1f8ef1' : 'none'} stroke={on ? '#1f8ef1' : 'currentColor'} />
