@@ -17,7 +17,7 @@ const REMEMBER_KEY = 'amo_login_email'
 
 function Shell({ children }) {
   const { lang, setLang } = useI18n()
-  useEffect(() => { applyTheme(getTheme()) }, [])
+  useEffect(() => { applyTheme(getTheme(), false) }, [])
   return (
     <div className="ac-login">
       {children}

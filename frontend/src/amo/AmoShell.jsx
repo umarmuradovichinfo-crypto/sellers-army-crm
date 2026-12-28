@@ -245,7 +245,7 @@ export default function AmoShell({ children }) {
   }, [genSet])
   useEffect(() => {
     document.body.classList.add('ac-body')
-    applyTheme(getTheme())
+    applyTheme(getTheme(), false)
     return () => document.body.classList.remove('ac-body')
   }, [])
   useEffect(() => { setNotifOpen(false); setUserOpen(false); setFlyout(false) }, [loc.pathname])

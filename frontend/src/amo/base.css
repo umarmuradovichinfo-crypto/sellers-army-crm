@@ -128,10 +128,10 @@ textarea.ac-input { height: auto; min-height: 80px; padding: 8px 10px; resize: v
 
 /* ── Ro'yxat (jadval) ko'rinishi — kontaktlar, bitimlar, foydalanuvchilar ── */
 .ac-table-wrap { padding: 12px 15px 60px; }
-.ac-table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--palette-background-primary); border: 1px solid var(--palette-border-primary); font-size: 14px; }
-.ac-table th { position: sticky; top: 65px; z-index: 5; height: 38px; padding: 0 10px; text-align: left; white-space: nowrap; background: var(--palette-background-primary); border-bottom: 1px solid var(--palette-border-primary); border-right: 1px solid var(--palette-border-primary); font: 700 11px var(--font-caption); letter-spacing: 1px; text-transform: uppercase; color: var(--palette-text-secondary-dark); overflow: hidden; text-overflow: ellipsis; }
+.ac-table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--palette-background-primary); border: 1px solid var(--palette-border-primary); font-size: 15px; }
+.ac-table th { position: sticky; top: 65px; z-index: 5; height: 42px; padding: 0 10px; text-align: left; white-space: nowrap; background: var(--palette-background-primary); border-bottom: 1px solid var(--palette-border-primary); border-right: 1px solid var(--palette-border-primary); font: 700 11px var(--font-caption); letter-spacing: 1px; text-transform: uppercase; color: var(--palette-text-secondary-dark); overflow: hidden; text-overflow: ellipsis; }
 .ac-table th:last-child { border-right: 0; }
-.ac-table td { height: 35px; padding: 0 10px; border-bottom: 1px solid var(--palette-border-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 360px; }
+.ac-table td { height: 39px; padding: 0 10px; border-bottom: 1px solid var(--palette-border-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 360px; }
 .ac-table tr:hover td { background: var(--palette-button-classic-hover-background); }
 .ac-table tr.selected td { background: rgba(76, 139, 247, 0.12); }
 .ac-table td.ac-chk, .ac-table th.ac-chk { width: 40px; padding: 0 0 0 12px; }
@@ -175,7 +175,7 @@ textarea.ac-input { height: auto; min-height: 80px; padding: 8px 10px; resize: v
 
 
 /* Rangli teg (Sozlamalar → Teglar rangi) */
-.ac-tag--c { background: var(--tag) !important; border-color: var(--tag) !important; color: #363b44 !important; }
+.ac-tag--c { background: color-mix(in srgb, var(--tag) 30%, #fff) !important; border-color: transparent !important; color: #6b6d72 !important; }
 [data-color-scheme="dark"] .ac-tag--c { background: color-mix(in srgb, var(--tag) 22%, transparent) !important; color: var(--palette-text-secondary-dark) !important; border-color: color-mix(in srgb, var(--tag) 75%, transparent) !important; }
 
 /* ── Telefon (≤760px): sahifa butunlay gorizontal siljimasin (UI testi topgan) ──

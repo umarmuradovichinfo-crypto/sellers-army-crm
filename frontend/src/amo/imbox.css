@@ -10,9 +10,9 @@
 .ac-imbox-row { position: relative; display: flex; gap: 8px; padding: 10px 12px 10px 10px; height: 73px; box-sizing: border-box; border-bottom: 1px solid var(--palette-border-primary); cursor: pointer; transition: background 0.15s; }
 .ac-imbox-row:hover { background: var(--palette-background-default); }
 .ac-imbox-row.on, .ac-imbox-row.on:hover { background: #2a5b8f; }
-:root:not([data-color-scheme="dark"]) .ac-imbox-row.on, :root:not([data-color-scheme="dark"]) .ac-imbox-row.on:hover { background: #dcecff; }
+:root:not([data-color-scheme="dark"]) .ac-imbox-row.on, :root:not([data-color-scheme="dark"]) .ac-imbox-row.on:hover { background: #4c8bf7; }
 .ac-imbox-row.on, .ac-imbox-row.on .ac-imbox-row__text { color: #fff; }
-:root:not([data-color-scheme="dark"]) .ac-imbox-row.on, :root:not([data-color-scheme="dark"]) .ac-imbox-row.on .ac-imbox-row__text { color: var(--palette-text-primary); }
+:root:not([data-color-scheme="dark"]) .ac-imbox-row.on, :root:not([data-color-scheme="dark"]) .ac-imbox-row.on .ac-imbox-row__text { color: #fff; }
 .ac-imbox-row__avatar { position: relative; width: 36px; height: 36px; flex: none; margin-top: 2px; }
 .ac-imbox-row__src { position: absolute; right: -3px; bottom: -3px; width: 14px; height: 14px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #e1306c; color: #fff; border: 1px solid var(--palette-background-primary); }
 .ac-imbox-row__src--tg, .ac-imbox-row__src--telegram { background: #2aabee; }
@@ -99,3 +99,13 @@
 .ac-imbox-bulk button:disabled { opacity: 0.5; cursor: default; }
 .ac-imbox-row__date.overdue { color: #f37575; font-weight: 700; }
 .ac-imbox-row__src--chat { background: #2d7ff9; }
+
+/* amoCRM imBox: o'ngdagi sarlavha = bitim kartochkasi tepasi (to'q fon, oq matn) */
+.ac-imbox-view__top { background: var(--palette-card-top-background); border-bottom-color: transparent; color: #fff; }
+.ac-imbox-burger { background: rgba(0, 0, 0, 0.18); border-right-color: transparent; color: #9da8ae; }
+.ac-imbox-burger:hover { color: #fff; }
+.ac-imbox-view__title { color: #fff; }
+.ac-imbox-view__tags .ac-tag { height: 22px; line-height: 20px; border-color: #38525d; background: rgba(56, 82, 93, 0.5); color: #fff; }
+.ac-imbox-pipe__btn { color: #fff; }
+.ac-imbox-pipe__pipe, .ac-imbox-pipe__stage svg { color: #687a82; }
+.ac-imbox-view__fav { color: #687a82; }

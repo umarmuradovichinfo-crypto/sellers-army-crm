@@ -28,13 +28,13 @@
 .ac-nav__menu::-webkit-scrollbar { display: none; }
 .ac-nav__item { position: relative; text-align: center; margin: 16px 0 0; cursor: pointer; }
 .ac-nav__item:first-child { margin-top: 0; }
-.ac-nav__link { display: block; color: var(--palette-left-menu-text-primary); text-decoration: none; padding: 0 2px; }
+.ac-nav .ac-nav__link { display: block; color: var(--palette-left-menu-text-primary); text-decoration: none; padding: 0 2px; }
 .ac-nav__icon { width: 30px; height: 30px; margin: 0 auto 6px; position: relative; display: block; }
 .ac-nav__title { font-size: 11px; line-height: 13px; color: var(--palette-left-menu-text-primary); word-wrap: break-word; }
-.ac-nav__item:hover .ac-nav__link { color: #acadaf; }
+.ac-nav .ac-nav__item:hover .ac-nav__link { color: #acadaf; }
 .ac-nav__item:hover .ac-nav__title { color: #fff; }
 .ac-nav__item.selected .ac-nav__title { color: #fff; font-weight: 700; }
-.ac-nav__item.selected .ac-nav__link { color: #acadaf; }
+.ac-nav .ac-nav__item.selected .ac-nav__link { color: #acadaf; }
 
 .ac-nav__bottom { flex: none; padding: 10px 0 14px; text-align: center; border-top: 1px solid rgba(255, 255, 255, 0.04); }
 .ac-nav__bell { position: relative; display: inline-block; color: var(--palette-left-menu-text-primary); cursor: pointer; padding: 4px; }

@@ -352,3 +352,28 @@ a.ac-field__link:hover { color: var(--palette-link-primary); }
 .ac-tgday { display: flex; justify-content: center; margin: 8px 0 4px; }
 .ac-tgday span { padding: 2px 10px; border-radius: 12px; background: rgba(0,0,0,.28); color: #fff; font: 500 12.5px/20px var(--font-main); }
 :root:not([data-color-scheme="dark"]) .ac-tgday span { background: rgba(0,0,0,.18); }
+
+/* ── amoCRM: kartochka tepasi to'q fon (.card-entity-form__top / .card-tabs-wrapper = --palette-card-top-background) ── */
+.ac-cf { --amo-card-top-bg: var(--palette-card-top-background); --ac-top-muted: #687a82; }
+.ac-cf__top .ac-cf__back { color: var(--ac-top-muted); }
+.ac-cf__top .ac-cf__back:hover { color: #fff; }
+.ac-cf__top .ac-cf__name { color: #fff; }
+.ac-cf__top .ac-cf__name:hover { border-color: rgba(255, 255, 255, 0.18); }
+.ac-cf__top .ac-cf__name:focus { border-color: #4c8bf7; background: rgba(0, 0, 0, 0.15); }
+.ac-cf__top .ac-cf__name::placeholder { color: var(--ac-top-muted); }
+.ac-cf__top .ac-top__dots { color: #fff; }
+.ac-cf__top .ac-cf__meta { color: var(--ac-top-muted); }
+.ac-cf__top .ac-cf__tagbtn { color: var(--ac-top-muted); border-color: #38525d; }
+.ac-cf__top .ac-cf__tagbtn:hover { color: #fff; }
+.ac-cf__top .ac-cf__tagpill, :root:not([data-color-scheme="dark"]) .ac-cf__top .ac-cf__tagpill { height: 23px; padding: 0 7px; border: 1px solid #38525d; border-radius: 4px; background: rgba(56, 82, 93, 0.5); color: #fff; }
+.ac-cf__top .ac-cf__tagpill.ac-tag--c { background: rgba(56, 82, 93, 0.5) !important; border-color: var(--tag) !important; color: #fff !important; }
+.ac-cf__top .ac-status__btn { color: #fff; }
+.ac-cf__top .ac-status__pipe { color: var(--ac-top-muted); }
+.ac-cf__top .ac-status__name small, .ac-cf__top .ac-status__chev { color: var(--ac-top-muted); }
+.ac-cf__top .ac-status__btn:hover .ac-status__chev { color: #fff; }
+.ac-cf__top .ac-status__bar { background: rgba(255, 255, 255, 0.85); }
+.ac-cf .ac-ctabs { border-bottom: 0; }
+.ac-cf .ac-ctabs__item { color: var(--ac-top-muted); }
+.ac-cf .ac-ctabs__item:hover, .ac-cf .ac-ctabs__item.on { color: #fff; }
+.ac-cf .ac-ctabs__item.on::after { background: #fff; }
+.ac-cfs__top { background: var(--palette-background-primary); }

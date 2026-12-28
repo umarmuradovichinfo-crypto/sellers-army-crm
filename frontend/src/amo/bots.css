@@ -1,6 +1,6 @@
 /* amoCRM «AI-агенты и боты» — botlar ro'yxati va Salesbot konstruktori */
 .ac-bots__body { padding: 20px 30px 60px; max-width: 1200px; }
-.ac-bots__h { margin: 10px 0 14px; font: 400 20px var(--font-main); color: var(--palette-text-primary); }
+.ac-bots__h { margin: 10px 0 14px; font: 400 18px var(--font-main); color: var(--palette-text-primary); }
 .ac-bots__card { background: var(--palette-background-primary); border-radius: 4px; padding: 22px 0 0; }
 .ac-bots__card-title { padding: 0 20px; font-size: 18px; color: var(--palette-text-primary); }
 .ac-bots__card-desc { padding: 0 20px; margin: 6px 0 16px; font-size: 13px; color: var(--palette-text-secondary-dark); }
@@ -100,7 +100,7 @@
 .ac-bb-code { font: 12px/17px Menlo, Consolas, monospace !important; min-height: 120px; }
 .ac-bb-bad { color: #f37575; }
 /* amoCRM «Агент внутри продукта» */
-.ac-dono-big { display: flex; max-width: 560px; border-radius: 10px; padding: 16px; margin-bottom: 18px; border: 2px solid transparent;
+.ac-dono-big { display: flex; max-width: 390px; border-radius: 15px; padding: 16px; margin-bottom: 18px; border: 2px solid transparent;
   background: linear-gradient(var(--palette-background-primary), var(--palette-background-primary)) padding-box, linear-gradient(120deg, #a35bff, #3fbafe) border-box; }
 .ac-dono-big__left { flex: 1; padding-right: 16px; border-right: 1px solid var(--palette-border-default); }
 .ac-dono-big__name { font: 700 15px var(--font-main); text-transform: uppercase; color: var(--palette-text-primary); }
