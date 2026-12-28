@@ -95,7 +95,7 @@ export class TotpService {
     if (cur?.on) throw new BadRequestException({ error: 'TOTP_ON', message: "Ikki bosqichli kirish allaqachon yoqilgan" });
     const secret = b32encode(randomBytes(20));
     await this.save(userId, { s: this.enc(secret), on: false });
-    const issuer = 'Sellers Army CRM';
+    const issuer = 'Kvant Consulting CRM';
     const otpauth = `otpauth://totp/${encodeURIComponent(`${issuer}:${email}`)}?secret=${secret}&issuer=${encodeURIComponent(issuer)}&algorithm=SHA1&digits=6&period=30`;
     return { secret, otpauth };
   }

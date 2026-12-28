@@ -1,6 +1,6 @@
-# Sellers Army CRM
+# Kvant Consulting CRM
 
-"Sellers Army Academy" platformasidan ajratib olingan **mustaqil CRM**: lidlar voronkasi (kanban), vazifalar,
+"Kvant Consulting Academy" platformasidan ajratib olingan **mustaqil CRM**: lidlar voronkasi (kanban), vazifalar,
 kontaktlar/kompaniyalar, suhbatlar (Telegram), analitika, avtomatlashtirish, lid formalari, mahsulotlar,
 sotuv maqsadlari, **OnlinePBX telefoniyasi** (qo'ng'iroqlar, yozuvlar, brauzer-telefon, webhook) va
 **Facebook Lead Ads** orqali lid kelishi. Foydalanuvchilar, rollar va ruxsatlar ham shu loyihada.

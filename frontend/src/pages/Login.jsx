@@ -33,7 +33,7 @@ function Brand() {
   return (
     <div className="ac-login__brand">
       <img className="ac-login__logo" src="/logo-lockup.png" alt="" />
-      <div className="ac-login__name">Sellers Army</div>
+      <div className="ac-login__name">Kvant Consulting</div>
     </div>
   )
 }

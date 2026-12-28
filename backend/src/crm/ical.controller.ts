@@ -60,11 +60,11 @@ export class IcalController {
       include: { lead: { select: { name: true } } }, orderBy: { dueDate: 'asc' }, take: 1000,
     });
     const now = stamp(new Date());
-    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Sellers Army CRM//Vazifalar//UZ', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:CRM vazifalar'];
+    const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Kvant Consulting CRM//Vazifalar//UZ', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:CRM vazifalar'];
     for (const t of tasks) {
       const start = t.dueDate as Date;
       const end = new Date(start.getTime() + 30 * 60000);
-      lines.push('BEGIN:VEVENT', `UID:${t.id}@sellers-army-crm`, `DTSTAMP:${now}`, `DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`,
+      lines.push('BEGIN:VEVENT', `UID:${t.id}@kvant-consulting-crm`, `DTSTAMP:${now}`, `DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`,
         `SUMMARY:${esc(t.title)}`, `DESCRIPTION:${esc(t.lead?.name ? `Bitim: ${t.lead.name}` : '')}`, 'END:VEVENT');
     }
     lines.push('END:VCALENDAR');

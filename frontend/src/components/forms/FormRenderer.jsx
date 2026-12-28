@@ -5,7 +5,7 @@ import { inputTypeFor, validateField, toPages, maybeShuffle } from './formTypes'
 //   form = { title, description, fields, settings }
 //   idKey = 'key' (CRM) | 'id' (HR)
 //   onSubmit(answers) -> Promise
-export default function FormRenderer({ form, idKey = 'id', onSubmit, brand = 'Sellers Army CRM' }) {
+export default function FormRenderer({ form, idKey = 'id', onSubmit, brand = 'Kvant Consulting CRM' }) {
   const settings = form.settings || {}
   const theme = settings.themeColor || '#8CD211'
   const pages = useMemo(() => toPages(form.fields || []), [form.fields])

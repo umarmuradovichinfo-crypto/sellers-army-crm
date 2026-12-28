@@ -1,7 +1,7 @@
 {
   "name": "sellers-army-crm-frontend",
   "version": "1.0.0",
-  "description": "Sellers Army CRM (frontend)",
+  "description": "Kvant Consulting CRM (frontend)",
   "private": true,
   "type": "module",
   "scripts": {

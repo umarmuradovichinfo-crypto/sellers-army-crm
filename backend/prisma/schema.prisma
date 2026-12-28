@@ -1,4 +1,4 @@
-// Sellers Army CRM backend — Prisma 7 (cjs klient, NestJS uchun)
+// Kvant Consulting CRM backend — Prisma 7 (cjs klient, NestJS uchun)
 // Datasource url: prisma.config.ts (DATABASE_URL)
 
 generator client {

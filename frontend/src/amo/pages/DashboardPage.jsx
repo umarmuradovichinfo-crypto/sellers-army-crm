@@ -234,7 +234,7 @@ export default function DashboardPage() {
   const range = useMemo(() => rangeOf(preset, custom), [preset, custom])
 
   const { data: general } = useApi(() => settingsService.getGeneral(), [])
-  const accountName = general?.general?.accountName || 'Sellers Army'
+  const accountName = general?.general?.accountName || 'Kvant Consulting'
 
   const { data: pipe, loading } = useApi(() => crmService.getPipeline(pipelineId || undefined), [pipelineId])
   const { data: memberData } = useApi(() => crmService.listMembers(), [])
